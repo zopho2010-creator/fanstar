@@ -10,7 +10,7 @@ A single spark can start a prairie fire.
 
 [简体中文](README.md) · English
 
-[Features](#features) · [Install](#install) · [Getting started](#getting-started) · [What's new](CHANGELOG.en.md) · [FAQ](#faq)
+[Shortcuts](#shortcuts) · [Features](#features) · [Install](#install) · [Getting started](#getting-started) · [What's new](CHANGELOG.en.md) · [FAQ](#faq)
 
 <br>
 
@@ -35,6 +35,24 @@ Fanstar (繁星, "a sky full of stars") started with a few everyday problems:
 So in Fanstar, AI lives in the chat itself. An AI here is called a Bot. It is a member of the group like everyone else: `@` it and it answers, and everybody sees the same work and the same result. A Bot can run on a model API, or on the AI programs on your own computer, where it can edit files and run commands for you.
 
 It is for people who use several AI programs or several computers, for friends and teams who work with AI together, and for anyone who wants to make AI easy for their family.
+
+## Shortcuts
+
+Many actions have no visible button. One rule covers most of them: **right-click on a computer, long-press on a phone.** It works on messages, chats and avatars.
+
+| You want to | Computer | Phone |
+|---|---|---|
+| Start a new topic with a Bot | Click the Bot in the list twice | Tap the Bot in the list twice |
+| `@` someone in a group | Right-click their avatar, or type `@` | Long-press their avatar, or type `@` |
+| Quote (引用), forward (转发) or branch from a message (从这里分支) | Right-click the message | Long-press the message |
+| Pin (置顶), mute (免打扰) or delete a chat (删除聊天) | Right-click the chat | Long-press the chat. Or swipe right to pin, left to mute or delete (archive, 归档, for a Bot) |
+| Search chats, files and settings | `Ctrl` + `K` (`⌘` + `K` on a Mac) | Tap the search box above the list |
+| Switch models, compact the context or use a Skill | Type `/` in a chat with your own Bot | Type `/` in a chat with your own Bot |
+| Send a picture or file | Drag it into the chat, or press `Ctrl` + `V` | Tap ＋ |
+| Speak instead of typing | | Hold the message box and speak; let go to send, slide up to cancel |
+| Arrange plugins | Hold a plugin, then drag | Long-press a plugin, then drag |
+
+Speaking instead of typing needs a speech-to-text service that the administrator sets up first. The [guide (in Chinese)](docs/guide.md#2-快捷键和手势) lists every shortcut and gesture.
 
 ## Features
 
