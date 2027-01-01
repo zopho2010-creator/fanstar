@@ -1,0 +1,18 @@
+# 域名写在 deploy/.env 的 FAN_DOMAIN 里，证书由 Caddy 自动申请和续期。
+#
+# 域名前面有 Cloudflare 一类的 CDN 时，去掉下面一段的注释，并把地址换成 CDN 现在公布的回源网段
+# （Cloudflare：https://www.cloudflare.com/ips/）。不写时，网关看到的来访者是 CDN 的节点。
+# {
+#     servers {
+#         trusted_proxies static 173.245.48.0/20 103.21.244.0/22
+#         client_ip_headers Cf-Connecting-Ip X-Forwarded-For
+#     }
+# }
+
+{$FAN_DOMAIN} {
+    reverse_proxy gateway:8800 {
+        # 消息和回复是一点一点送出的，不能攒着
+        flush_interval -1
+        header_up X-Forwarded-For {client_ip}
+    }
+}

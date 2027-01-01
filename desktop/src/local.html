@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>繁星</title>
+<style>
+:root{--paper:#fff;--ink:#17171a;--ink2:#5c5c63;--fill:#f1f1f2;--fill2:#e4e4e6;--line:rgba(0,0,0,.09);--main:#18181b;--on:#fff;--bad:#b92a22;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--paper:#101012;--ink:#f2f2f4;--ink2:#a6a6ad;--fill:#232326;--fill2:#34343a;--line:rgba(255,255,255,.12);--main:#f2f2f4;--on:#17171a;--bad:#ff8a81;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.5 "MiSans","Microsoft YaHei UI",sans-serif;background:var(--paper);color:var(--ink);height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 36px 26px;text-align:center;user-select:none;cursor:default}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:400px}
+h1{font-size:24px;font-weight:600;line-height:1.3}p{color:var(--ink2);font-size:14px;margin-top:6px}
+button{font:inherit;color:inherit;background:none;border:0;padding:8px 14px;border-radius:18px;cursor:pointer}.quiet{color:var(--ink2);font-size:14px}.quiet:hover{background:var(--fill)}.soft{background:var(--fill);font-weight:500;font-size:14px;padding:7px 18px;margin-top:26px}
+.main{background:var(--main);color:var(--on);font-weight:500;width:100%;height:44px;border-radius:22px;margin-top:12px}.main:disabled{opacity:.4;cursor:default}
+input{font:inherit;color:inherit;width:100%;height:44px;border:0;outline:0;border-radius:12px;background:var(--fill);padding:0 14px;margin-top:22px;text-align:center}
+.bad{color:var(--bad)}form{width:100%;max-width:360px}[hidden]{display:none!important}
+.way{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:14px;border-radius:16px;background:var(--fill);text-align:left}.way:hover{background:var(--fill2)}.way>i{width:28px;height:28px;flex:none;border-radius:8px;background:var(--fill2);display:grid;place-items:center}.way>span{flex:1;min-width:0}.way b{display:block;font-weight:500}.way small{display:block;font-size:13px;color:var(--ink2)}
+.way svg,.steps svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}.way>svg{color:var(--ink2)}
+.steps{width:100%;max-width:360px;list-style:none;padding:0;margin-top:24px}.steps li{display:flex;align-items:center;gap:12px;height:42px;text-align:left}.steps li span{flex:1}.steps em{font-style:normal;font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.steps i{width:20px;height:20px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;place-items:center}.steps i svg{display:none;width:12px;height:12px;stroke-width:3;color:var(--on)}
+.steps .done i{background:var(--main);box-shadow:none}.steps .done i svg{display:block}.steps .now i{box-shadow:none;border:2px solid var(--line);border-top-color:var(--ink);animation:turn .9s linear infinite}@keyframes turn{to{rotate:360deg}}
+</style>
+<main id="choose" hidden>
+<svg width="56" height="56" viewBox="-87 -87 174 174" fill="currentColor" aria-hidden="true"><path d="M86.4 0C44.84 5.01 5.01 44.84 0 86.4C-5.01 44.84 -44.84 5.01 -86.4 0C-44.84 -5.01 -5.01 -44.84 0 -86.4C5.01 -44.84 44.84 -5.01 86.4 0Z"/></svg>
+<h1 style="margin-top:10px">欢迎使用繁星</h1><p style="margin-bottom:12px">选择使用方式</p>
+<button class="way" id="join"><i><svg viewBox="0 0 24 24"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12h8"/></svg></i><span><b>连接已有的繁星</b><small>有人给了你网址或邀请链接</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+<button class="way" id="serve"><i><svg viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></svg></i><span><b>把这台电脑当服务器</b><small>家人和朋友连到这台电脑，它要一直开着</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+</main>
+<main id="making" hidden><h1 id="making-title">正在准备服务器</h1><p>数据只保存在这台电脑上</p>
+<ol class="steps"><li><i><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></i><span>下载服务器程序</span><em></em></li><li><i><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></i><span>准备数据库</span><em></em></li><li><i><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></i><span>启动繁星</span><em></em></li></ol>
+<p id="failed" class="bad" role="alert"></p><button class="soft" id="stop">取消</button></main>
+<main id="ask" hidden><h1>连接繁星</h1><p>输入网址或邀请链接</p><form><input id="address" placeholder="fan.example.com" autocomplete="off" spellcheck="false" aria-label="网址或邀请链接"><button class="main">下一步</button></form><p id="wrong" class="bad" role="alert"></p></main>
+<main id="wait" hidden><h1>正在连接</h1><p id="note"></p></main>
+<button class="quiet" id="other" hidden>更换服务器</button>
+<script>
+const $ = id => document.getElementById(id), say = what => window.ipc.postMessage(JSON.stringify(what));
+let turn = 0;
+/** Told by the program whenever something changes. */
+window.stage = async now => {
+  const mine = ++turn;
+  for (const id of ['choose', 'making', 'ask', 'wait']) $(id).hidden = id !== now.at;
+  $('other').hidden = !now.other;
+  $('other').textContent = now.at === 'ask' ? '返回' : '更换服务器';
+  if (now.at === 'ask') { $('wrong').textContent = now.wrong || ''; $('address').focus(); }
+  if (now.at === 'wait') $('note').textContent = '';
+  if (now.at === 'making') {
+    const failed = now.said.at === 'failed', at = ['fetch', 'database', 'start'].indexOf(now.said.at);
+    $('making-title').textContent = failed ? '未能准备服务器' : '正在准备服务器';
+    $('failed').textContent = failed ? `${now.said.wrong}。稍后会自动重试` : '';
+    document.querySelector('.steps').hidden = failed;
+    document.querySelectorAll('.steps li').forEach((step, n) => { step.className = n < at ? 'done' : n === at ? 'now' : ''; step.querySelector('em').textContent = n === at && n < 2 ? `${now.said.percent}%` : ''; });
+  }
+  // The server is shown once it answers, so that nobody sees an error page of the browser.
+  while (now.reach && mine === turn) {
+    try { await fetch(now.reach + '/api/health', {mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(15000)}); if (mine === turn) say({do: 'there'}); return; }
+    catch { if (mine === turn) $('note').textContent = '无法连接 ' + now.reach.split('://')[1] + '，正在重试'; }
+    await new Promise(done => setTimeout(done, 3000));
+  }
+};
+document.querySelector('form').onsubmit = event => { event.preventDefault(); say({do: 'address', text: $('address').value}); };
+for (const id of ['join', 'serve', 'stop', 'other']) $(id).onclick = () => say({do: id});
+say({do: 'hello'});
+</script>
+</html>

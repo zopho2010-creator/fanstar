@@ -1,0 +1,25 @@
+<style>
+.kinds { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; } .kinds .btn { flex: none; }
+.one { padding: 14px 16px; margin-bottom: 10px; position: relative; } .one .text { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.one .grid { position: relative; margin-top: 8px; } .one b { display: block; overflow-wrap: anywhere; }
+</style>
+<div id="app"></div>
+<script>
+const {html, icon} = fan;
+const kinds = () => [...new Set(fan.items('things').map(t => t.kind).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh'));
+fan.draw(() => {
+  const all = fan.items('things').sort((a, b) => b._at - a._at), names = kinds(), chosen = names.includes(fan.store.get('kind')) ? fan.store.get('kind') : '';
+  if (!all.length) return html`<div class="nothing">暂无收藏<br><button class="btn soft" data-new>添加收藏</button></div>`;
+  return html`${names.length > 0 && html`<div class="kinds">${['', ...names].map(k => html`<button class="btn sm ${k === chosen ? 'main' : ''}" data-kind="${k}">${k || '全部'}</button>`)}</div>`}
+    ${all.filter(t => !chosen || t.kind === chosen).slice(0, 300).map(t => html`<div class="card one"><button class="cover" data-open="${t.id}" aria-label="${t.title}"></button>
+      <b>${t.title}</b>${t.link && html`<div class="sub dim small" style="overflow-wrap:anywhere">${t.link}</div>`}${t.text && html`<div class="text">${t.text}</div>`}
+      ${t.images?.length > 0 && html`<div class="grid">${t.images.map((image, k) => html`<button data-photo="${t.id}" data-at="${k}" aria-label="查看图片"><img data-file="${image}" alt=""></button>`)}</div>`}
+      <div class="dim small" style="padding-top:6px">${[t.kind, fan.name(t._by)].filter(Boolean).join('，')}</div></div>`)}`;
+});
+const add = () => fan.edit('things', {kind: fan.store.get('kind') || undefined});
+fan.bar([{icon: 'plus', label: '添加收藏', run: add}]);
+fan.click('[data-new]', add);
+fan.click('[data-kind]', e => fan.store.set('kind', e.dataset.kind));
+fan.click('[data-photo]', e => fan.view(fan.item('things', e.dataset.photo).images, Number(e.dataset.at)));
+fan.click('[data-open]', e => fan.edit('things', e.dataset.open));
+</script>

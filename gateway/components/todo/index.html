@@ -1,0 +1,31 @@
+<div id="app"></div>
+<script>
+const {html, icon} = fan, SHOWN = [['review', '待验收'], ['doing', '进行中'], ['open', '未开始'], ['done', '已完成']];
+const late = t => t.due && t.due < fan.today() && t.state !== 'done';
+const order = (a, b) => (a.due ?? '9') < (b.due ?? '9') ? -1 : (a.due ?? '9') > (b.due ?? '9') ? 1 : a._at - b._at;
+const about = t => [t.who ? fan.name(t.who) : '', t.state === 'review' ? '已完成' : t.due ? `${fan.day(t.due)}前` : '', t.trouble && t.state !== 'done' ? t.trouble : t.reason && t.state !== 'done' ? '曾退回' : ''].filter(Boolean).join('，') || (t.state === 'done' ? '' : '未指定执行人');
+const row = t => html`<div class="row"><button class="cover" data-open="${t.id}" aria-label="${t.title}"></button>
+  <button class="ck tap ${t.state === 'done' ? 'y' : ''}" data-check="${t.id}" aria-label="${t.state === 'done' ? '未完成' : '已完成'}">${t.state === 'done' && icon('check')}</button>
+  <span class="rm"><span class="t ${t.state === 'done' ? 'dim' : ''}">${t.title}</span>${about(t) && html`<span class="sub ${late(t) || (t.trouble && t.state !== 'done') ? 'bad' : ''}">${about(t)}</span>`}</span>
+  <span class="right">${t.state === 'review' && t.reviewer === fan.me ? html`<span class="warn">去验收</span>` : t.who && fan.face(t.who, 28)}</span></div>`;
+fan.draw(() => {
+  const all = fan.items('tasks').filter(t => t.state !== 'dropped');
+  if (!all.length) return html`<div class="nothing">暂无待办<br><button class="btn soft" data-new>添加待办</button></div>`;
+  return html`${SHOWN.map(([state, name]) => {
+    const some = all.filter(t => (t.state ?? 'open') === state).sort(state === 'done' ? (a, b) => (b.done_at ?? b._changed) - (a.done_at ?? a._changed) : order), shut = fan.store.get(state) ?? state === 'done';
+    const mine = state === 'review' && some.some(t => t.reviewer === fan.me);
+    return some.length ? html`<button class="sec" data-fold="${state}">${mine ? '待你验收' : name}<b>${some.length}</b>${icon(shut ? 'chevron-right' : 'chevron-down')}</button>${!shut && some.slice(0, 200).map(row)}` : '';
+  })}`;
+});
+const add = () => fan.edit('tasks', {by: fan.me});
+fan.bar([{icon: 'plus', label: '添加待办', run: add}]);
+fan.click('[data-new]', add);
+fan.click('[data-fold]', e => { const s = e.dataset.fold; fan.store.set(s, !(fan.store.get(s) ?? s === 'done')); });
+fan.click('[data-check]', e => {
+  const t = fan.item('tasks', e.dataset.check); if (!t) return;
+  if (t.state === 'done') return fan.put('tasks', {state: 'open', done_at: null}, t.id);
+  if (t.reviewer && t.reviewer !== fan.me) return fan.open('tasks', t.id);
+  return fan.put('tasks', {state: 'done', done_at: Date.now()}, t.id);
+});
+fan.click('[data-open]', e => fan.open('tasks', e.dataset.open));
+</script>

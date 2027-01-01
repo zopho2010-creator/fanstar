@@ -1,0 +1,19 @@
+/* The page a component runs in. colors.css and kit.css of fan come before it. */
+@layer base {
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; overflow: hidden; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; background: transparent; }
+body { height: 100%; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 4px 6px calc(28px + env(safe-area-inset-bottom) + var(--bottom, 0px)); color: var(--ink); font: 400 15px/1.5 "MiSans", -apple-system, "PingFang SC", "Microsoft YaHei UI", sans-serif; -webkit-font-smoothing: antialiased; overscroll-behavior: contain; }
+html[data-wide] body > * { max-width: 780px; margin: 0 auto; }
+button, input, textarea, select { font: inherit; color: inherit; border: 0; background: none; text-align: inherit; letter-spacing: inherit; }
+button { cursor: pointer; } button, a { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+:focus, :focus-visible { outline: 0; }
+img { display: block; max-width: 100%; } ul, ol { list-style: none; } b { font-weight: 600; }
+::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { background: var(--fill2); border-radius: 4px; }
+}
+@layer components {
+.person img { width: 100%; height: 100%; object-fit: cover; }
+.big { font-size: 38px; font-weight: 600; letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; } .big small { font-size: 18px; font-weight: 500; letter-spacing: 0; margin-left: 4px; }
+.bar { display: flex; gap: 3px; height: 8px; } .bar i { border-radius: 4px; background: var(--fill2); min-width: 3px; } .bar i:first-child { background: var(--tint); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 3px; margin: 0 -6px; } .grid button { aspect-ratio: 1; background: var(--fill); } .grid img { width: 100%; height: 100%; object-fit: cover; }
+.nothing { text-align: center; color: var(--ink2); padding: 56px 24px; } .nothing .btn { margin-top: 16px; }
+}

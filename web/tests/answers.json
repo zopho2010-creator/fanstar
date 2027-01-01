@@ -1,0 +1,26 @@
+[
+  {"name": "only talk", "parts": [{"kind": "text", "text": "你好，"}, {"kind": "text", "text": "今天怎么样？"}], "answer": ["你好，今天怎么样？"], "remarks": []},
+  {"name": "remarks between the steps", "parts": [
+    {"kind": "text", "text": "先看代码。"}, {"kind": "step", "tool": "read", "title": "a.rs"},
+    {"kind": "text", "text": "\n\n找到了，"}, {"kind": "text", "text": "改这一处。"}, {"kind": "step", "tool": "edit", "title": "a.rs"},
+    {"kind": "text", "text": "\n\n改好了。"}], "answer": ["改好了。"], "remarks": [[0, "先看代码。"], [2, "找到了，改这一处。"]]},
+  {"name": "a long one stays", "parts": [
+    {"kind": "text", "text": "x*201"}, {"kind": "step", "tool": "execute", "title": "ls"}, {"kind": "text", "text": "\n\n好了"}], "answer": ["x*201", "好了"], "remarks": []},
+  {"name": "just short enough", "parts": [
+    {"kind": "text", "text": "好*3"}, {"kind": "step", "tool": "execute", "title": "ls"}, {"kind": "text", "text": "好了"}], "answer": ["好了"], "remarks": [[0, "好好好"]]},
+  {"name": "work after the last word", "parts": [
+    {"kind": "step", "tool": "read", "title": "a"}, {"kind": "text", "text": "都改好了"}, {"kind": "step", "tool": "execute", "title": "git status"}], "answer": ["都改好了"], "remarks": []},
+  {"name": "tools of fan do not part it", "parts": [
+    {"kind": "text", "text": "记下了。"}, {"kind": "step", "tool": "other", "title": "fan:memory_save"}, {"kind": "text", "text": "\n\n以后都这样做。"}], "answer": ["记下了。", "以后都这样做。"], "remarks": []},
+  {"name": "sub-agents and the background do not part it", "parts": [
+    {"kind": "text", "text": "一共三处，"}, {"kind": "step", "tool": "read", "title": "b", "parent": "t1"}, {"kind": "text", "text": "都改了。"},
+    {"kind": "step", "tool": "background", "title": "测试"}, {"kind": "text", "text": "测试也过了。"}], "answer": ["一共三处，", "都改了。", "测试也过了。"], "remarks": []},
+  {"name": "thoughts do not part it", "parts": [
+    {"kind": "text", "text": "是这样。"}, {"kind": "thought", "text": "嗯"}, {"kind": "text", "text": "\n\n还有一点。"}], "answer": ["是这样。", "还有一点。"], "remarks": []},
+  {"name": "nothing said at the end but room", "parts": [
+    {"kind": "text", "text": "好了"}, {"kind": "step", "tool": "read", "title": "a"}, {"kind": "text", "text": "\n\n"}], "answer": ["好了"], "remarks": []},
+  {"name": "who is called sees what for", "parts": [
+    {"kind": "text", "text": "请@写手 改首页"}, {"kind": "step", "tool": "read", "title": "a"}, {"kind": "text", "text": "`@media` 和 a@b.cc 没事"}, {"kind": "step", "tool": "read", "title": "a"},
+    {"kind": "text", "text": "已安排"}], "answer": ["请@写手 改首页", "已安排"], "remarks": [[2, "`@media` 和 a@b.cc 没事"]]},
+  {"name": "no words at all", "parts": [{"kind": "step", "tool": "read", "title": "a"}], "answer": [], "remarks": []}
+]

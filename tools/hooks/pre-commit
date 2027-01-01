@@ -1,0 +1,30 @@
+#!/bin/sh
+# Runs before every commit: git config core.hooksPath tools/hooks. Only what the commit touches is checked.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+files=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -n "$files" ] || exit 0
+stop() { echo "提交已停止：$1" >&2; exit 1; }
+touches() { echo "$files" | grep -qE "$1"; }
+
+if touches '(^|/)(\.env|pw\.txt|.*\.(pem|key|jks|keystore|sqlite|dump))$'; then stop '含有密钥、数据库或备份文件'; fi
+if command -v gitleaks >/dev/null 2>&1; then gitleaks git --staged --no-banner --redact --log-level error . || stop '可能含有密钥'; fi
+
+if touches '^web/(src|tests|e2e|scripts|package)'; then
+  (cd web && npm run -s check && npm test --silent >"${TMPDIR:-/tmp}/fan-web-test.txt" 2>&1) || { cat "${TMPDIR:-/tmp}/fan-web-test.txt" 2>/dev/null | tail -40 >&2; stop '网页检查没有通过'; }
+fi
+
+if touches '\.(rs|sql)$|(^|/)Cargo\.(toml|lock)$|^web/src/'; then
+  # The toolchain of this project lies beside it when none is installed (tools/rust.ps1).
+  root=${FAN_RUST:-$(dirname "$(cd "$(git rev-parse --git-common-dir)" && pwd)")/../runtime/rust}
+  if [ -d "$root/cargo" ]; then
+    root=$(cd "$root" && pwd); export PATH="$root/cargo/bin:$PATH"
+    if command -v cygpath >/dev/null 2>&1; then RUSTUP_HOME=$(cygpath -w "$root/rustup") CARGO_HOME=$(cygpath -w "$root/cargo"); else RUSTUP_HOME="$root/rustup" CARGO_HOME="$root/cargo"; fi
+    export RUSTUP_HOME CARGO_HOME
+  fi
+  if touches '\.(rs|sql)$|(^|/)Cargo\.(toml|lock)$'; then
+    cargo fmt --all -- --check >/dev/null || stop 'Rust 格式不对，运行 cargo fmt --all'
+    cargo clippy -q --locked --workspace --tests -- -D warnings || stop 'Rust 检查没有通过'
+  fi
+  cargo test -q --locked -p fan-gateway --test modules || stop '模块边界被破坏，或公共代码里写了某一家程序的名字'
+fi

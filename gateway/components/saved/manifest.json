@@ -1,0 +1,21 @@
+{
+  "name": "收藏", "icon": "bookmark", "color": 42, "about": "集中保存文字、网址和图片，支持分类。", "format": 1,
+  "collections": {
+    "things": {
+      "name": "收藏", "title": "title", "about": "一样留着以后看的东西。link 是网址，text 是内容，kind 是它属于哪一类，由大家自己起名。",
+      "fields": {
+        "title": {"type": "text", "name": "名称", "required": true},
+        "link": {"type": "text", "name": "网址"},
+        "text": {"type": "long", "name": "内容"},
+        "images": {"type": "images", "name": "图片"},
+        "kind": {"type": "text", "name": "分类"}
+      }
+    }
+  },
+  "permissions": ["images"],
+  "card": {"style": "list", "collection": "things"},
+  "summary": [{"collection": "things", "text": "{n} 项收藏"}],
+  "empty": "暂无收藏",
+  "sample": {"things": [{"title": "番茄牛腩的做法", "text": "牛腩先焯水，番茄去皮炒出汁，小火炖一个半小时。", "kind": "菜谱"}, {"title": "无线网密码在哪改", "link": "http://192.168.1.1", "kind": "家里"}, {"title": "想看的展", "text": "五月底之前，周一闭馆。", "kind": "周末"}]},
+  "license": "繁星内置"
+}

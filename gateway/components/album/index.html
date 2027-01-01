@@ -1,0 +1,31 @@
+<style>
+.name { display: flex; justify-content: space-between; align-items: baseline; width: 100%; padding: 14px 10px 8px; } .name b { font-size: 17px; }
+</style>
+<div id="app"></div>
+<script>
+const {html} = fan;
+const albums = () => { const out = new Map(); for (const p of fan.items('photos').sort((a, b) => b._at - a._at)) out.set(p.album, [...(out.get(p.album) ?? []), p]); return out; };
+fan.draw(() => {
+  const all = [...albums()];
+  if (!all.length) return html`<div class="nothing">暂无照片<br><button class="btn soft" data-new>上传照片</button></div>`;
+  return html`${all.map(([name, photos]) => html`<button class="name" data-album="${name}"><b>${name}</b><span class="dim small">${photos.length} 张</span></button>
+    <div class="grid">${photos.map(p => html`<button data-photo="${p.id}" aria-label="${p.note || name}"><img data-file="${p.image}" alt=""></button>`)}</div>`)}`;
+});
+const add = async () => {
+  const images = await fan.pick(20); if (!images?.length) return;
+  const names = [...albums().keys()];
+  const chosen = await fan.form({title: '选择相册', ok: '上传', fields: {album: {type: 'text', name: '相册', required: true, suggest: names}}, values: {album: names[0] ?? '照片'}});
+  if (chosen) await fan.batch(images.map(image => ({collection: 'photos', fields: {image, album: chosen.album}})));
+};
+fan.bar([{icon: 'plus', label: '上传照片', run: add}]);
+fan.click('[data-new]', add);
+fan.click('[data-photo]', async e => {
+  const p = fan.item('photos', e.dataset.photo), some = albums().get(p.album);
+  const done = await fan.view(some.map(x => x.image), some.indexOf(p));
+  if (done?.remove !== undefined) await fan.remove('photos', some[done.remove].id);
+});
+fan.click('[data-album]', async e => {
+  const old = e.dataset.album, chosen = await fan.form({title: '相册', ok: '保存', fields: {album: {type: 'text', name: '名称', required: true}}, values: {album: old}});
+  if (chosen && chosen.album !== old) await fan.batch((albums().get(old) ?? []).map(p => ({collection: 'photos', id: p.id, fields: {album: chosen.album}})));
+});
+</script>

@@ -1,0 +1,30 @@
+[package]
+name = "fan-server"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Makes a computer with Windows the server: looks after a database of its own and the gateway, makes backups and brings them up to date."
+
+[target.'cfg(windows)'.dependencies]
+fan-protocol.workspace = true
+axum = "0.8"
+futures-util.workspace = true
+getrandom.workspace = true
+junction = "1"
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "stream"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+time = { workspace = true, features = ["local-offset"] }
+tokio.workspace = true
+win32job = "2"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Power",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }

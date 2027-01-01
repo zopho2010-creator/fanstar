@@ -1,0 +1,77 @@
+# 用法见 docs/self-host.md。要填的都在 deploy/.env 里，照 .env.example 写。
+name: fan
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fan
+      POSTGRES_USER: fan
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 deploy/.env 中填写 POSTGRES_PASSWORD}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U fan -d fan"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  gateway:
+    build: ..
+    image: fan-gateway
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      FAN_DATABASE_URL: postgresql://fan:${POSTGRES_PASSWORD}@postgres:5432/fan
+      FAN_SECRET_KEY: ${FAN_SECRET_KEY:?请在 deploy/.env 中填写 FAN_SECRET_KEY}
+      FAN_ORIGINS: ${FAN_ORIGINS:-https://${FAN_DOMAIN:-localhost}}
+      # 只有这些地址说的来访者才算数：装在这台机器上的代理，和下面的 Caddy
+      FAN_PROXIES: ${FAN_PROXIES:-172.30.77.1,172.30.77.2}
+      FAN_PUSH_CONTACT: ${FAN_PUSH_CONTACT:-}
+      FAN_API_HOSTS: ${FAN_API_HOSTS:-}
+      FAN_CLOCK: ${FAN_CLOCK:-480}
+    ports:
+      - "${FAN_BIND:-127.0.0.1:8800}:8800"
+    volumes:
+      - fan-data:/app/data
+      # Windows 的安装包放在这里；Linux 的已经在镜像里
+      - ./clients:/app/clients:ro
+
+  # HTTPS：.env 里有 COMPOSE_PROFILES=https 时才启动
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on:
+      - gateway
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      FAN_DOMAIN: ${FAN_DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      default:
+        ipv4_address: 172.30.77.2
+
+networks:
+  default:
+    ipam:
+      config:
+        # 地址固定，网关才认得出 Caddy；其余的从 .128 往后分
+        - subnet: 172.30.77.0/24
+          gateway: 172.30.77.1
+          ip_range: 172.30.77.128/25
+
+volumes:
+  pg-data:
+  fan-data:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,17 @@
+/* Type sizes, and the names utilities use. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./colors.css";
+@source "../../node_modules/streamdown/dist/*.js";
+@custom-variant dark (&:is([data-theme="dark"] *));
+
+/* The names utilities and the Markdown renderer use. */
+@theme inline {
+  --font-sans: "MiSans", -apple-system, "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "MiSans", monospace;
+  --color-paper: var(--paper); --color-panel: var(--panel); --color-raised: var(--raised); --color-fill: var(--fill); --color-line: var(--line);
+  --color-ink: var(--ink); --color-ink2: var(--ink2); --color-ink3: var(--ink3); --color-tint: var(--tint); --color-tint-ink: var(--tint-ink); --color-good: var(--good);
+  --color-warn: var(--warn); --color-bad: var(--bad);
+  --color-background: var(--paper); --color-foreground: var(--ink); --color-muted: var(--fill); --color-muted-foreground: var(--ink2); --color-border: var(--line);
+  --color-primary: var(--tint-ink); --color-primary-foreground: var(--on-tint); --color-sidebar: var(--code); --color-card: var(--raised); --color-popover: var(--raised);
+}

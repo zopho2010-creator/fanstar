@@ -1,0 +1,12 @@
+.venv/
+.env
+node_modules/
+dist/
+data/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+test-results/
+target/
+web/e2e/shots/
+deploy/backup/

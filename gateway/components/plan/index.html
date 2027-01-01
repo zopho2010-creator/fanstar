@@ -1,0 +1,28 @@
+<style>
+.at { width: 48px; flex: none; }
+</style>
+<div id="app"></div>
+<script>
+const {html, icon} = fan;
+const order = (a, b) => a.day.localeCompare(b.day) || (a.from ?? '99').localeCompare(b.from ?? '99') || a._at - b._at;
+const about = p => [p.to ? `到 ${p.to}` : '', p.place, p.who ? fan.name(p.who) : ''].filter(Boolean).join('，');
+const row = p => html`<div class="row"><button class="cover" data-open="${p.id}" aria-label="${p.what}"></button>
+  <button class="ck tap ${p.done ? 'y' : ''}" data-check="${p.id}" aria-label="${p.done ? '未完成' : '已完成'}">${p.done && icon('check')}</button>
+  <span class="at dim small">${p.from}</span>
+  <span class="rm"><span class="t ${p.done ? 'dim' : ''}">${p.what}</span>${about(p) && html`<span class="sub">${about(p)}</span>`}</span>
+  ${p.who && html`<span class="right">${fan.face(p.who, 28)}</span>`}</div>`;
+const days = list => { const out = new Map(); for (const p of list) out.set(p.day, [...(out.get(p.day) ?? []), p]); return [...out]; };
+fan.draw(() => {
+  const all = fan.items('plans').sort(order), today = fan.today(), past = all.filter(p => p.day < today).reverse(), open = fan.store.get('past');
+  if (!all.length) return html`<div class="nothing">暂无安排<br><button class="btn soft" data-new>添加安排</button></div>`;
+  return html`${days(all.filter(p => p.day >= today)).map(([day, some]) => html`<div class="label">${fan.day(day)}</div>${some.map(row)}`)}
+    ${past.length > 0 && html`<button class="sec" data-past>已过期<b>${past.length}</b>${icon(open ? 'chevron-down' : 'chevron-right')}</button>
+      ${open && days(past.slice(0, 200)).map(([day, some]) => html`<div class="label">${fan.day(day)}</div>${some.map(row)}`)}`}`;
+});
+const add = () => fan.edit('plans', {day: fan.today()});
+fan.bar([{icon: 'plus', label: '添加安排', run: add}]);
+fan.click('[data-new]', add);
+fan.click('[data-past]', () => fan.store.set('past', !fan.store.get('past')));
+fan.click('[data-check]', e => { const p = fan.item('plans', e.dataset.check); if (p) return fan.put('plans', {done: !p.done}, p.id); });
+fan.click('[data-open]', e => fan.edit('plans', e.dataset.open));
+</script>

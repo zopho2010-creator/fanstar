@@ -1,0 +1,34 @@
+{
+  "name": "待办", "icon": "list-checks", "color": 212, "about": "共同管理待办事项，可指定执行人和验收人。", "format": 1,
+  "collections": {
+    "tasks": {
+      "name": "事项", "title": "title", "tasks": true,
+      "about": "state：open 还没开始，doing 在做，review 等验收，done 完成，dropped 取消。有 reviewer 的做完后先到 review，验收人通过才是 done；没有的直接 done。who 是 Bot 时，把 state 写成 doing 它就开始做，做完后状态自动更新；退回时写 state 为 doing 和 reason。",
+      "fields": {
+        "title": {"type": "text", "name": "标题", "required": true},
+        "note": {"type": "long", "name": "说明"},
+        "who": {"type": "member", "name": "执行人"},
+        "due": {"type": "date", "name": "截止日期"},
+        "remind": {"type": "moment", "name": "提醒"},
+        "reviewer": {"type": "member", "name": "验收人"},
+        "checks": {"type": "texts", "name": "完成标准"},
+        "images": {"type": "images", "name": "图片"},
+        "state": {"type": "choice", "name": "状态", "default": "open", "hidden": true, "choices": [{"id": "open", "name": "未开始"}, {"id": "doing", "name": "进行中"}, {"id": "review", "name": "待验收"}, {"id": "done", "name": "已完成"}, {"id": "dropped", "name": "已取消"}]},
+        "passed": {"type": "texts", "name": "已达标准", "hidden": true},
+        "result": {"type": "long", "name": "结果", "hidden": true},
+        "reason": {"type": "long", "name": "退回原因", "hidden": true},
+        "returns": {"type": "number", "name": "退回次数", "hidden": true},
+        "by": {"type": "member", "name": "提出人", "hidden": true},
+        "message": {"type": "text", "name": "来源消息", "hidden": true},
+        "run": {"type": "text", "name": "最近一次运行", "hidden": true},
+        "trouble": {"type": "long", "name": "异常说明", "hidden": true},
+        "done_at": {"type": "moment", "name": "完成时间", "hidden": true}
+      },
+      "remind": {"at": "remind", "who": "who", "unless": {"state": "done"}}
+    }
+  },
+  "permissions": ["members", "remind", "images"],
+  "card": {"style": "list", "collection": "tasks", "done": [{"state": "done"}, {"state": "dropped"}]},
+  "summary": [{"collection": "tasks", "where": {"state": "review"}, "text": "{n} 项待验收"}, {"collection": "tasks", "where": {"state": "doing"}, "text": "{n} 项进行中"}, {"collection": "tasks", "where": {"state": "open"}, "text": "{n} 项未开始"}],
+  "empty": "暂无待办", "license": "繁星内置"
+}

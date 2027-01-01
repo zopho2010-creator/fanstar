@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>聊天记录</title>
+<style>
+  body { font: 15px/1.6 system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px }
+  article { margin: 18px 0 } b { font-weight: 600 } time, .note, summary { color: gray; font-size: 13px } time { margin-left: 8px }
+  p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere } img { max-width: 320px; max-height: 320px; display: block; margin: 6px 0 }
+  blockquote { margin: 4px 0; padding-left: 10px; border-left: 3px solid #8886; color: gray }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+<main></main>
+<script>
+// The messages follow in blocks, the newest first; the names come last.
+addEventListener('DOMContentLoaded', () => {
+  const read = name => [...document.querySelectorAll(`script.${name}`)].map(s => JSON.parse(s.textContent)), {title, names} = read('chat')[0];
+  const add = (to, tag, text, more) => { const e = document.createElement(tag); if (text) e.textContent = text; Object.assign(e, more); to.append(e); return e; };
+  const line = p => (p?.kind === 'text' ? p.text : p?.name ?? '');
+  const page = document.querySelector('main');
+  document.title = title;
+  add(page, 'h2', title);
+  for (const m of read('messages').reverse().flat()) {
+    const one = add(page, 'article');
+    if (m.sender_kind !== 'system') add(one, 'b', names[m.sender_id] ?? '某人');
+    add(one, 'time', new Date(m.created_at).toLocaleString());
+    if (m.recalled) add(one, 'p', '撤回了一条消息', {className: 'note'});
+    if (m.quote) add(one, 'blockquote', `${names[m.quote.sender_id] ?? '某人'}：${line(m.quote.part)}`);
+    if (m.steps?.length) {
+      const box = add(one, 'details');
+      add(box, 'summary', `过程（${m.steps.length} 步）`);
+      for (const s of m.steps) {
+        if (!s.output && !s.diffs?.length) { add(box, 'p', s.title ?? s.text ?? s.code); continue; }
+        const more = add(box, 'details');
+        add(more, 'summary', s.title);
+        if (s.output) add(more, 'pre', s.output);
+        for (const d of s.diffs ?? []) {
+          add(more, 'p', d.path);
+          if (d.old) add(more, 'pre', `改之前\n${d.old}`);
+          add(more, 'pre', `改之后\n${d.new}`);
+        }
+      }
+    }
+    show(one, m.parts ?? []);
+  }
+  function show(one, parts) {
+    for (const p of parts) {
+      if (p.kind === 'record') {
+        const box = add(one, 'details');
+        add(box, 'summary', `${p.title}（${p.items.length} 条）`);
+        for (const item of p.items) {
+          const said = add(box, 'div');
+          add(said, 'span', `${item.from.name} ${new Date(item.at).toLocaleString('zh-CN')}`, {className: 'note'});
+          show(said, item.parts);
+        }
+      } else if (p.kind === 'text') add(one, 'p', p.text);
+      else if (p.kind === 'event') add(one, 'span', ' ' + [p.by && names[p.by], EVENTS[p.event] ?? '', ['friends', 'left'].includes(p.event) ? '' : p.who.map(w => names[w] ?? '某人').join('、'), p.text].filter(Boolean).join(' '), {className: 'note'});
+      else if (p.kind === 'card') add(one, 'p', `[名片] ${p.name ?? ''}`);
+      else if (p.kind === 'file' && !p.path) add(one, 'p', `[附件没有导出：${p.name}]`, {className: 'note'});
+      else if (p.kind === 'file' && /^image\//.test(p.mime)) add(add(one, 'a', '', {href: p.path}), 'img', '', {src: p.path, alt: p.name, loading: 'lazy'});
+      else if (p.kind === 'file') add(add(one, 'p'), 'a', p.name, {href: p.path});
+    }
+  }
+});
+const EVENTS = {friends: '已经是好友', created: '建了这个群，邀请了', added: '邀请进群：', left: '退出了群', removed: '移出了群：', renamed: '改群名为', placed: '放入了'};
+</script>

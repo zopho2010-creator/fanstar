@@ -1,0 +1,44 @@
+# Version control & editor files
+.git/
+.github/
+.claude/
+.vscode/
+.idea/
+
+# Secrets, local env, keys, and databases (never bake into images)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p8
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.sqlite-*
+data/
+backups/
+*.bak
+*.dump
+*.dump.sha256
+*.sql.gz
+
+# Build outputs & dependencies
+target/
+web/node_modules/
+web/dist/
+host/adapters/node_modules/
+host/dist/
+test-results/
+playwright-report/
+
+# Python / misc tooling & logs
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.log
+*.zip
+docs/
+deploy/

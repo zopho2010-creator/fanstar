@@ -1,0 +1,19 @@
+{
+  "name": "笔记", "icon": "notebook-pen", "color": 288, "about": "共同编辑的长文本，所有成员均可修改。", "format": 1,
+  "collections": {
+    "notes": {
+      "name": "笔记", "title": "title", "about": "一篇笔记。改的时候写完整的 text，不要只写改动的地方。",
+      "fields": {
+        "title": {"type": "text", "name": "标题", "required": true},
+        "text": {"type": "long", "name": "内容"},
+        "top": {"type": "bool", "name": "置顶", "default": false}
+      }
+    }
+  },
+  "permissions": ["members"],
+  "card": {"style": "list", "collection": "notes"},
+  "summary": [{"collection": "notes", "text": "{n} 篇"}],
+  "empty": "暂无笔记",
+  "sample": {"notes": [{"title": "周会记录", "text": "1. 登录页下周二上线\n2. 图标等小雨的新稿", "top": true}, {"title": "搬家要带的", "text": "身份证、合同、钥匙。", "top": false}, {"title": "给猫换粮", "text": "新旧各一半，慢慢换一周。", "top": false}]},
+  "license": "繁星内置"
+}

@@ -1,0 +1,162 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust (fmt, clippy, module boundaries, unit tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install native TLS build dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libssl-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy (workspace)
+        run: cargo clippy --locked --workspace --tests -- -D warnings
+
+      - name: Module boundary tests
+        run: cargo test --locked -p fan-gateway --test modules
+
+      - name: Unit tests (workspace)
+        run: cargo test --locked --workspace --lib
+
+  integration:
+    name: Integration tests (fan-tests with Postgres)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: fan
+          POSTGRES_PASSWORD: fan
+          POSTGRES_DB: fan
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fan -d fan"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      FAN_DATABASE_URL: postgres://fan:fan@127.0.0.1:5432/fan
+      FAN_ONLY_MOCK: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install native TLS build dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libssl-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build workspace binaries
+        run: cargo build --locked --workspace --bins
+
+      - name: Run integration test suites
+        run: cargo test --locked -p fan-tests --no-fail-fast -- --test-threads=2
+
+  web:
+    name: Web (typecheck, lint, unit tests, build, e2e)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck & oxlint
+        run: npm run check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      # One size of a computer and one of a phone. The other looks and the engine of Safari are for the own computer.
+      - name: Page tests (mock server)
+        run: npm run e2e -- --project=desktop-light --project=mobile-dark
+
+  # A server from nothing, with the commands of README and docs/self-host.md; then its backup is put into an empty one.
+  deploy:
+    name: Docker (install, sign in, back up, restore)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install and start
+        working-directory: deploy
+        run: |
+          cp .env.example .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/; s/^FAN_SECRET_KEY=.*/FAN_SECRET_KEY=$(openssl rand -hex 32)/" .env
+          docker compose up -d --build --wait
+          docker compose exec -T -e FAN_ADMIN_PASSWORD='only-for-this-test' gateway fan-gateway admin admin
+
+      - name: Sign in, and what a computer fetches
+        run: bash tools/try-server.sh http://localhost:8800 admin only-for-this-test
+
+      - name: Back up, lose everything, restore
+        working-directory: deploy
+        run: |
+          mkdir -p backup && chmod 700 backup
+          docker compose exec -T gateway sh -c 'echo kept > /app/data/probe.txt'
+          docker compose exec -T postgres pg_dump -U fan -Fc fan > backup/fan.dump
+          docker compose exec -T gateway tar -C /app/data -czf - . > backup/data.tgz
+          cp .env backup/
+          docker compose down -v && rm .env
+          cp backup/.env .env
+          docker compose up -d --wait postgres
+          docker compose exec -T postgres pg_restore -U fan -d fan --clean --if-exists --single-transaction < backup/fan.dump
+          docker compose run --rm -T --entrypoint tar gateway -C /app/data -xzf - < backup/data.tgz
+          docker compose up -d --build --wait
+          [ "$(docker compose exec -T gateway cat /app/data/probe.txt)" = kept ]
+          bash ../tools/try-server.sh http://localhost:8800 admin only-for-this-test
+
+      - name: What the server said
+        if: failure()
+        working-directory: deploy
+        run: docker compose ps -a; docker compose logs --tail 60
+
+  scripts:
+    name: Shell script syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check shell scripts
+        run: |
+          bash -n gateway/pages/install.sh deploy/backup-pg.sh deploy/restore-pg.sh tools/try-server.sh
+          sh -n gateway/pages/install.sh

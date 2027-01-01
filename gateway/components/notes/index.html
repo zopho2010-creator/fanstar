@@ -1,0 +1,22 @@
+<style>
+.text { white-space: pre-wrap; overflow-wrap: anywhere; padding: 4px 10px 14px; } .title { font-size: 19px; padding: 6px 10px 2px; overflow-wrap: anywhere; }
+</style>
+<div id="app"></div>
+<script>
+const {html, icon} = fan;
+const when = n => `${fan.name(n._by)}创建，${fan.day(new Date(n._changed).toLocaleDateString('sv'))}修改`;
+fan.draw(() => {
+  const all = fan.items('notes').sort((a, b) => Number(b.top ?? 0) - Number(a.top ?? 0) || b._changed - a._changed), open = fan.item('notes', fan.store.get('open'));
+  if (!all.length) return html`<div class="nothing">暂无笔记<br><button class="btn soft" data-new>新建笔记</button></div>`;
+  if (open) return html`<button class="btn sm" data-back>${icon('arrow-left', 16)} 全部笔记</button><h2 class="title">${open.title}</h2><div class="dim small" style="padding:0 10px 8px">${when(open)}</div>
+    <div class="text">${open.text || '暂无内容'}</div><button class="btn soft wide" data-edit="${open.id}">修改</button>`;
+  return html`${all.slice(0, 500).map(n => html`<div class="row"><button class="cover" data-open="${n.id}" aria-label="${n.title}"></button>
+    <span class="rm"><span class="t">${n.title}</span><span class="sub">${(n.text ?? '').split('\n')[0].slice(0, 60) || when(n)}</span></span>${n.top && html`<span class="right dim">${icon('pin', 16)}</span>`}</div>`)}`;
+});
+const add = () => fan.edit('notes', {});
+fan.bar([{icon: 'plus', label: '新建笔记', run: add}]);
+fan.click('[data-new]', add);
+fan.click('[data-open]', e => fan.store.set('open', e.dataset.open));
+fan.click('[data-back]', () => fan.store.set('open', ''));
+fan.click('[data-edit]', e => fan.edit('notes', e.dataset.edit));
+</script>

@@ -1,0 +1,17 @@
+{
+  "name": "相册", "icon": "images", "color": 26, "about": "共享照片，按相册分类。", "format": 1,
+  "collections": {
+    "photos": {
+      "name": "照片", "title": "album",
+      "fields": {
+        "image": {"type": "image", "name": "照片", "required": true},
+        "album": {"type": "text", "name": "相册", "default": "照片"},
+        "note": {"type": "text", "name": "说明"}
+      }
+    }
+  },
+  "permissions": ["members", "images"],
+  "card": {"style": "image", "collection": "photos", "field": "image"},
+  "summary": [{"collection": "photos", "text": "{n} 张照片"}],
+  "empty": "暂无照片", "license": "繁星内置"
+}

@@ -1,0 +1,26 @@
+{
+  "name": "计划", "icon": "calendar-days", "color": 172, "about": "共同安排日程，按日期排列。", "format": 1,
+  "collections": {
+    "plans": {
+      "name": "安排", "title": "what", "about": "一件定了日子的事。from 和 to 是几点开始和结束，写成 09:30；who 是谁去或谁负责。",
+      "fields": {
+        "what": {"type": "text", "name": "内容", "required": true},
+        "day": {"type": "date", "name": "日期", "required": true},
+        "from": {"type": "text", "name": "开始时间"},
+        "to": {"type": "text", "name": "结束时间"},
+        "place": {"type": "text", "name": "地点"},
+        "who": {"type": "member", "name": "参与人"},
+        "note": {"type": "long", "name": "说明"},
+        "remind": {"type": "moment", "name": "提醒"},
+        "done": {"type": "bool", "name": "已完成", "default": false, "hidden": true}
+      },
+      "remind": {"at": "remind", "who": "who", "unless": {"done": true}}
+    }
+  },
+  "permissions": ["members", "remind"],
+  "card": {"style": "list", "collection": "plans", "done": [{"done": true}]},
+  "summary": [{"collection": "plans", "where": {"done": false}, "text": "{n} 项安排"}],
+  "empty": "暂无安排",
+  "sample": {"plans": [{"what": "坐高铁去杭州", "day": "2026-05-01", "from": "09:12", "place": "虹桥站", "done": false}, {"what": "游西湖", "day": "2026-05-01", "from": "14:00", "to": "17:30", "done": false}, {"what": "灵隐寺", "day": "2026-05-02", "from": "08:30", "note": "提前一天买票", "done": false}]},
+  "license": "繁星内置"
+}
