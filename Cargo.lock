@@ -1171,7 +1171,7 @@ dependencies = [
 
 [[package]]
 name = "fan-desktop"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde_json",
  "tao",
@@ -1183,7 +1183,7 @@ dependencies = [
 
 [[package]]
 name = "fan-gateway"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "aes-gcm",
  "axum",
@@ -1220,7 +1220,7 @@ dependencies = [
 
 [[package]]
 name = "fan-host"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "base64 0.22.1",
  "fan-protocol",
@@ -1250,14 +1250,14 @@ dependencies = [
 
 [[package]]
 name = "fan-mock"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "fan-protocol"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "hmac 0.12.1",
  "serde",
@@ -1267,7 +1267,7 @@ dependencies = [
 
 [[package]]
 name = "fan-server"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "axum",
  "fan-protocol",
@@ -1287,7 +1287,7 @@ dependencies = [
 
 [[package]]
 name = "fan-tests"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "fan-protocol",
  "flate2",

@@ -46,7 +46,7 @@ declare global {
   }
 }
 
-const WEB_APP_VERSION = '1.0.0';
+const WEB_APP_VERSION = '1.1.0';
 
 const VIBRATE_MS: Record<HapticStyle, number | number[]> = {
   light: 10,

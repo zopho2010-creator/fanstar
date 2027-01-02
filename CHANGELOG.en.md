@@ -4,7 +4,7 @@
 
 What each update adds and fixes, newest first. See the [deployment guide](docs/self-host.md#4-升级备份恢复) (Chinese) for how to upgrade, and make a backup first.
 
-## 2027-01-02
+## 1.1.0 · 2027-01-02
 
 **New**
 
