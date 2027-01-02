@@ -545,14 +545,21 @@ pub async fn quota(app: &App, user: &User, chat_id: &str, bot_id: &str) -> Res<V
         return Err(not_found());
     }
     let bot = bots::get(&mut tx, bot_id).await?;
-    let apis::Means { machine, right, share, .. } = apis::means(&mut tx, Chosen::of(&bot)).await?;
-    // On the computer of a friend it is that friend's quota, and in a group the owner of the Bot decides as well.
-    let may = (!bot.lent || share.is_some_and(|s| s.show_quota))
+    let means = apis::means(&mut tx, Chosen::of(&bot)).await?;
+    let may = may_show_quota(&bot, &means)
         && (bot.owner_id == user.id || (chat.kind == "group" && runs::slot(&mut tx, chat_id, bot_id).await?.show_quota));
     if !may {
         return Ok(json!({"shown": false, "quotas": [], "quota_at": null, "balance": null}));
     }
     tx.commit().await?;
+    Ok(left(app, &bot, means).await)
+}
+/// On the computer of a friend it is that friend's quota. In a group the owner of the Bot decides as well.
+pub(super) fn may_show_quota(bot: &bots::Bot, means: &apis::Means) -> bool {
+    !bot.lent || means.share.as_ref().is_some_and(|s| s.show_quota)
+}
+pub(super) async fn left(app: &App, bot: &bots::Bot, means: apis::Means) -> Value {
+    let apis::Means { machine, right, .. } = means;
     // With an API it does not use the subscription of the computer.
     if bot.api_id.is_some() {
         let balance = match right {
@@ -560,7 +567,7 @@ pub async fn quota(app: &App, user: &User, chat_id: &str, bot_id: &str) -> Res<V
             None => None,
         };
         let balance = balance.map(|b| json!({"left": b.left, "unit": b.unit, "at": b.at}));
-        return Ok(json!({"shown": true, "quotas": [], "quota_at": null, "balance": balance}));
+        return json!({"shown": true, "quotas": [], "quota_at": null, "balance": balance});
     }
     let harness = machine.as_ref().zip(bot.harness.as_deref()).and_then(|(m, id)| m.harness(id));
     let account = harness.and_then(|h| h.account(bot.account.as_deref()));
@@ -579,7 +586,7 @@ pub async fn quota(app: &App, user: &User, chat_id: &str, bot_id: &str) -> Res<V
                 .collect()
         })
         .unwrap_or_default();
-    Ok(json!({"shown": true, "quotas": quotas, "quota_at": account.and_then(|a| a.quota_at), "balance": null}))
+    json!({"shown": true, "quotas": quotas, "quota_at": account.and_then(|a| a.quota_at), "balance": null})
 }
 
 /// Now and then: computers nobody hears from, and work a lost notice left lying.

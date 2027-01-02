@@ -156,7 +156,7 @@ pub async fn import(app: &App, user: &User, chat_id: &str, bot_id: &str, old: &O
     {
         return Ok(Imported { id: there.id.clone(), chat_id: there.chat_id.clone() });
     }
-    let opened = if old.topic { Some(topics::open_in(&mut tx, user, chat_id, None).await?) } else { None };
+    let opened = if old.topic { Some(topics::open_in(&mut tx, &user.id, chat_id, None).await?) } else { None };
     let chat_id = opened.as_deref().unwrap_or(chat_id);
     let (chat, slot) = work::open_idle(&mut tx, user, chat_id, bot_id).await?;
     if chat.kind != "direct" {

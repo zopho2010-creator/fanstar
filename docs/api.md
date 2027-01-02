@@ -101,6 +101,33 @@
 |---|---|---|
 | `chat_read` | `id`、`skip`；`query`；`before`、`limit` | 只看它所在的这个聊天。写 `id`（消息的 `seq`）看一条的全文，一次最多 4 万字，`skip` 接着看；写 `query` 按内容找；都不写就从最近的往前，默认 20 条，最多 50。返回 `{ messages: [{ id, from, at, text, more? }], earlier }`。发起人或 Bot 的主人自己看不到的消息（`hidden_before_seq` 之前）也不给；撤回的不给 |
 
+#### Bot 查文件、额度、其他聊天和新建话题（01-02）
+
+| 工具 | 参数 | 说明 |
+|---|---|---|
+| `file_list` | `query`、`before`、`limit` | 这个聊天里发过的文件，新的在前，默认 20 个，最多 50。返回 `{ files: [{ id, name, bytes, message, from, at }], earlier }`。看得到的范围和 `chat_read` 相同 |
+| `file_read` | `id`、`skip` | 文件里的文字，一次最多 4 万字：PDF、`docx`、`pptx`、`xlsx`、`xls`、`ods`、文本（UTF-8、UTF-16、GB18030）和已转成文字的语音。最大 20 MB；图片、扫描件、有密码的和旧的 `doc`、`ppt` 读不了，会说明原因。文件在单独的进程里打开，它拿不到密钥和数据库地址，最多 40 秒 |
+| `quota_read` | 无 | 私聊里是发起人自己的各个 Bot；群里是这个群的 Bot，而且只有主人打开“允许群成员查看额度”的才有数字（群里只有一个人时不用打开）。共用一个账户的写在一起，不写账户名称 |
+| `chat_search` | `query`、`before`；或 `chat`、`id` | 在发起人看得到的所有聊天里找，每次 30 条；写结果里的 `chat` 和 `id`，返回那条的全文和前后各 5 条。只有和主人私聊时能用，群里和好友分享的电脑上一律 `403 private_only` |
+| `topic_create` | `title`、`note` | 在和同一个 Bot 的私聊里新建话题并马上开始。新话题的第一条以发起人的名义发出，带一张写明来自该 Bot 的交接卡片；原来的聊天留一条系统消息 `{ event: "note", text, topic }`，`topic` 是新话题的编号。一次回复最多 3 个，这样建的话题里不能再建；群里是 `409 direct_only` |
+
+#### Bot 提议、主人确认（01-02）
+
+都只在和主人私聊时能用，群里和好友分享的电脑上一律 `403 private_only`。调用只留下一张等确认的卡片，一次回复最多 5 张，同一件事以最后一次为准。
+
+| 工具 | 参数 | 确认以后 |
+|---|---|---|
+| `message_propose` | `to`（群名称、好友的名字或聊天编号）、`text`、`messages`（这个聊天里的消息编号） | 以主人的名义发到那个聊天；有 `messages` 时一起转发，和自己转发一样 |
+| `group_propose` | `title`、`people`、`bots`（都写名字） | 创建群聊，只能是主人的好友和主人的 Bot |
+| `bot_propose` | `bot`、`name`、`persona`、`model`、`effort`、`account` | 修改这个 Bot，下一次回复起生效。只写 `bot` 时不提议，返回现在的设置和可以选的模型、推理强度、账户 |
+
+聊天的同步里多了 `offers`：`[{ id, run_id, bot_id, kind, what, state }]`，`kind` 是 `message`、`group` 或 `bot`，`state` 和 `proposals` 相同。转交仍在 `proposals` 里。
+
+| 接口 | 请求 | 返回 |
+|---|---|---|
+| `POST /proposals/{id}/accept` | `{ what }`：确认前改过的内容，没改就写 `{}`。`message` 能改 `text`；`group` 能改 `title`、`users`、`bots`；`bot` 能改其余各项，写 `null` 是这一项不改 | `{ chat_id }`：发到的聊天或新建的群，`bot` 是 `null`。聊天里留一条系统消息 `note`。做不成时返回原因，提议仍然等着；已经处理过的是 `409 decided` |
+| `POST /proposals/{id}/ignore` | | `{}` |
+
 
 #### 导入程序以前的记忆
 

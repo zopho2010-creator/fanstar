@@ -172,6 +172,23 @@ for (const look of ['light', 'dark'] as const) test(`accounts and topics, ${look
   await shot(page, `topics-${look}`);
 });
 
+/** The Bot writes the message, and it is sent once I agree. */
+for (const look of ['light', 'dark'] as const) test(`a message to be agreed to, ${look}`, async ({page}) => {
+  await page.setViewportSize({width: 1000, height: 900});
+  await page.clock.setFixedTime(NOW);
+  await page.emulateMedia({colorScheme: look});
+  const ready = '写好了，你看一下，没问题就发送。', plan = '周六 9 点在东门集合，10 点前到营地。\n老周开车，带天幕和炭；陈语带两把折叠椅。\n傍晚可能有小雨，记得带外套。';
+  const talk = {...DIRECT_BOT_CHAT, uses: [], messages: [from('u_me', 1, text('把刚才定的周六安排整理一下，发到露营群'), 3), from('b_dev', 2, text(ready), 2)], last_seq: 2, runs: [run('r_1', 'b_dev', 'g2', 3, 12)], parts: [says('r_1', 0, ready)],
+    offers: [{id: 't_1', run_id: 'r_1', bot_id: 'b_dev', state: 'open', kind: 'message', what: {chat: 'c_group', user: null, name: '周末露营', text: plan, messages: []}}]};
+  await installMocks(page, look, [{...USER_NEWS, requests: [], prefs: USER_NEWS.prefs.map(p => ({...p, read_seq: 99}))}, CAMP, talk] as unknown as News[]);
+  await page.goto('/chat/c_direct_bot');
+  const card = page.getByRole('region', {name: '发送到“周末露营”'});
+  await expect(card).toContainText('记得带外套');
+  await page.waitForTimeout(700);
+  const room = (await page.locator('.talks-in').boundingBox())!, top = (await page.getByText('把刚才定的周六安排整理一下').last().boundingBox())!, end = (await card.boundingBox())!;
+  await page.screenshot({path: `../docs/images/confirm-${look}.png`, clip: {x: room.x, y: top.y - 14, width: room.width, height: end.y + end.height + 14 - top.y + 14}});
+});
+
 test.describe('on a phone', () => {
   test.use({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true});
   test('chat, approval and plugins', async ({page}) => {

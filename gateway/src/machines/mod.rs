@@ -268,6 +268,18 @@ pub async fn read_held(app: &App, id: &str, held: &str, from: u64) -> Res<(Vec<u
     let data = STANDARD.decode(got["data"].as_str().unwrap_or_default()).map_err(Fail::broken)?;
     Ok((data, got["size"].as_u64().unwrap_or(0)))
 }
+/// All of it, piece by piece.
+pub async fn read_all_held(app: &App, id: &str, held: &str, most: usize) -> Res<Vec<u8>> {
+    let mut all = Vec::new();
+    loop {
+        let (piece, size) = read_held(app, id, held, all.len() as u64).await?;
+        let last = piece.is_empty();
+        all.extend(piece);
+        if all.len() as u64 >= size || last || all.len() > most {
+            return Ok(all);
+        }
+    }
+}
 /// For what takes a computer longer than a look into a folder.
 pub async fn ask_patiently(app: &App, machine: &Machine, op: &str, args: Value) -> Res<Value> {
     put(app, machine, op, args, None, Duration::from_secs(75)).await

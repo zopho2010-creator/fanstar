@@ -206,6 +206,28 @@ If the working folder is a Git repository, every topic works on its own branch, 
 - **Example:** "Make a spreadsheet of this month's bills and send it to me." It arrives in the chat, and you can open it on your phone.
 - **How:** Just ask. Files can be up to 200 MB each. The original stays on the Bot's computer, which has to be online when you download it.
 
+#### Have it read a file
+
+- **Example:** A friend posts a quote in the group. `@` your Bot and ask "what got more expensive since last time?" It finds both files and compares them.
+- **How:** Send the file, or say which one you mean. PDF, Word, Excel, PowerPoint and text work; text in scans and pictures does not. Bots without a computer can read files too.
+
+#### Let it write messages and start groups, and confirm
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/confirm-dark.png">
+  <img src="docs/images/confirm-light.png" width="520" alt="The Bot has written up the plan for Saturday for the camping group, with buttons to send it, edit it first or ignore it">
+</picture>
+</div>
+
+- **Example:** Say "write up the plan for Saturday and send it to the camping group". The Bot shows you the message, and it is only sent when you choose Send (发送). Starting a group or changing a Bot's model works the same way.
+- **How:** Just ask in a private chat with your own Bot. You can edit it first or ignore it. Whatever you have not decided yet is listed under Waiting for you (待处理).
+
+#### Let it look through old chats
+
+- **Example:** You discussed the price of the tiles with someone but can't remember in which group. Ask, and the Bot tells you which chat it was and who said it.
+- **How:** Just ask in a private chat with your own Bot. It only searches chats you can see, and it can't do this in a group.
+
 #### Let another Bot take over
 
 - **Example:** The backend is done. Hand the whole topic to the Bot that builds the pages, with the conversation, the changed files and the related memory.

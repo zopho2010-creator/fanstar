@@ -165,7 +165,7 @@ pub async fn lent_on(tx: &mut Tx, machine_id: &str, owner_id: &str) -> Res<Vec<S
     let sql = "SELECT id FROM bots WHERE machine_id = $1 AND owner_id = $2 AND NOT deleted ORDER BY id";
     Ok(qs!(sql, machine_id, owner_id).fetch_all(&mut **tx).await?)
 }
-pub async fn of_owner(db: &Db, owner_id: &str) -> Res<Vec<String>> {
+pub async fn of_owner(db: impl PgExecutor<'_>, owner_id: &str) -> Res<Vec<String>> {
     Ok(qs!("SELECT id FROM bots WHERE owner_id = $1 AND archived_at IS NULL", owner_id).fetch_all(db).await?)
 }
 

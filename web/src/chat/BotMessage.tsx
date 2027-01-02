@@ -3,7 +3,7 @@ import {useNavigate} from 'react-router-dom';
 import {api} from '@/api';
 import type {Message, Plan} from '@/protocol';
 import {acts} from '@/sync/deeds';
-import {active, FAILED, lastRunOf, nameOf, stateOf, whyOf} from '@/sync/select';
+import {active, FAILED, lastRunOf, nameOf, openOffers, stateOf, whyOf} from '@/sync/select';
 import {MadeByRun} from '@/panel/Made';
 import {useStore, type Chat} from '@/sync/store';
 import {BotFace} from '@/ui/Face';
@@ -17,7 +17,7 @@ import {useCallable} from './chips';
 import {Files, openMachineFile} from './files';
 import type {Calls} from './Markdown';
 import {Saved} from '@/memory/Used';
-import {HandoverProposal} from './Handover';
+import {OfferCard} from './Offers';
 import {LetterCard} from './Letter';
 import {chatty, partsOf, sayings, type Reply} from './rows';
 import {backgroundOf} from './steps';
@@ -41,7 +41,7 @@ export const BotMessage = memo(function BotMessage({chat, message, reply, next, 
   const me = useStore(s => s.me?.id), go = useNavigate(), others = useMemo(() => (chat.kind === 'group' ? Object.keys(chat.members).filter(m => m !== id) : []), [chat.kind, chat.members, id]), people = useCallable(chat, others);
   const calls = useMemo(() => ({people, me, open: (who: string) => openProfile(chat.id, who, undefined, go)}), [people, me, chat.id, go]);
   const asks = parts.flatMap(({pos, body}) => (body.kind === 'ask' ? [{pos, ask: body}] : [])), open = live ? asks.filter(a => !a.ask.closed && !a.ask.answer) : [];
-  const proposal = useStore(s => (run && reply?.last ? Object.values(s.chats[chat.id]?.proposals ?? {}).find(p => p.run_id === run.id && p.state === 'open') : undefined));
+  const proposals = useStore(s => s.chats[chat.id]?.proposals ?? chat.proposals), offers = useStore(s => s.chats[chat.id]?.offers ?? chat.offers), proposed = run && reply?.last ? openOffers({proposals, offers}, run.id) : [];
   const letter = message.parts.find(p => p.kind === 'letter'), whole = did || asks.length > 0;
   // Until something of it can be read.
   const motion = useMotion(run?.created_at ?? 0), waits = live && mood === 'work' && !run?.stop_requested && (!text || (chatty(text) && !whole));
@@ -60,7 +60,7 @@ export const BotMessage = memo(function BotMessage({chat, message, reply, next, 
           : body.kind === 'ask' && body.about === 'question' && (body.closed || body.answer) ? <div key={pos} className="small dim">{answered(body)}</div> : null))}
         {open.map(({pos, ask}, k) => <AskCard key={pos} run={run!.id} pos={pos} ask={ask} decider={run!.decider_id} n={open.length > 1 ? `第 ${k + 1} 个，共 ${open.length} 个` : undefined} />)}
         {run && reply?.last ? <MadeByRun chat={chat} run={run.id} /> : null}
-        {proposal ? <HandoverProposal chat={chat} proposal={proposal} /> : null}
+        {proposed.map(p => <OfferCard key={p.id} chat={chat} offer={p} />)}
         {run && !live && reply?.last && !run.yields ? <Ended chat={chat.id} bot={id} run={run.id} state={run.state} reason={run.reason} detail={run.detail} mine={bot && !bot.archived && !backgroundOf(parts)} said={Boolean(text) || notices.length > 0 || message.parts.some(p => p.kind === 'file')} did={did} /> : null}
         {run && !did && !live && reply?.last ? <Saved chat={chat} run={run.id} /> : null}
         {behind?.length ? <Behind tasks={behind} /> : null}

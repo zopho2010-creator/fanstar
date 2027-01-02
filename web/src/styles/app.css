@@ -138,6 +138,7 @@
   /* A question of a Bot: raised, as wide as the answer, its buttons on a line of their own. */
   .ask { background: var(--raised); box-shadow: var(--lift); border-radius: 22px; padding: 18px 16px 16px; max-width: 560px; }
   .ask b { font-size: 16px; font-weight: 600; } .ask p { font-size: 14px; color: var(--ink2); } .ask > .row { padding: 0 4px 10px; min-height: 0; } .ask > p.asked { font-size: 15px; color: var(--ink); padding-bottom: 14px; white-space: pre-wrap; } .todo .ask { max-width: none; } .today > div { padding-top: 24px; } .today .big { padding: 0 10px 4px; }
+  .mb > .ask { margin: 4px 0; }
   .ask > :is(b, p) { display: block; padding: 0 4px; overflow-wrap: anywhere; }
   /* The chat goes on moving under a finger that rests here, so nothing keeps the movement (`scrolls`). Buttons are counted by their kind: an open menu puts helpers beside its button. */
   .askd { margin: 14px 4px 16px; padding-top: 13px; border-top: 1px solid var(--line); max-height: 300px; overflow: auto; } .askd .row { padding: 6px 0; min-height: 40px; }

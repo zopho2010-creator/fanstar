@@ -43,6 +43,9 @@ pub async fn on_api(app: &App, api_id: &str, owner_id: Option<&str>) -> Res<Vec<
 pub async fn of_owner(app: &App, owner_id: &str) -> Res<Vec<String>> {
     store::of_owner(&app.db, owner_id).await
 }
+pub async fn owned_by(tx: &mut Tx, owner_id: &str) -> Res<Vec<String>> {
+    store::of_owner(&mut **tx, owner_id).await
+}
 pub async fn set_pack(tx: &mut Tx, owner_id: &str, id: &str, pack_id: &str) -> Res<()> {
     let rev = tx.user(owner_id).await?;
     store::set_pack(tx, id, pack_id, rev).await

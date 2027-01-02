@@ -72,6 +72,36 @@
     }}
   },
   {
+    "name": "message_propose",
+    "description": "提议以对方的名义，把一段话或这个聊天里的消息发到对方的另一个群或好友。对方点了才发出。只有和主人私聊时能用，并且对方要你发到别处时才用。交给别的 Bot 用 handover_propose。",
+    "inputSchema": {"type": "object", "required": ["to"], "properties": {
+      "to": {"type": "string", "description": "群名称或好友的名字，也可以写 chat_search 结果里的 chat"},
+      "text": {"type": "string", "description": "要发的话，按对方自己会说的口气写，直接就能发"},
+      "messages": {"type": "array", "items": {"type": "integer"}, "description": "要转发的这个聊天里的消息，写 chat_read 里的 id 或 file_list 里的 message。文件用这个带上"}
+    }}
+  },
+  {
+    "name": "group_propose",
+    "description": "提议创建一个群聊。对方点了才创建，对方自己一定在群里，不用写。只有和主人私聊时能用。",
+    "inputSchema": {"type": "object", "required": ["title"], "properties": {
+      "title": {"type": "string", "description": "群名称，最多 40 字"},
+      "people": {"type": "array", "items": {"type": "string"}, "description": "邀请哪些好友，写名字"},
+      "bots": {"type": "array", "items": {"type": "string"}, "description": "邀请对方的哪些 Bot，写名字；你自己要进群也写上"}
+    }}
+  },
+  {
+    "name": "bot_propose",
+    "description": "提议修改对方的一个 Bot（也可以是你自己）：名称、人设、模型、推理强度、账户。对方点了才改。只写 bot 时不提议，返回它现在的设置和可以选的模型、账户。只有和主人私聊时能用。",
+    "inputSchema": {"type": "object", "required": ["bot"], "properties": {
+      "bot": {"type": "string", "description": "那个 Bot 的名字"},
+      "name": {"type": "string", "description": "新名称"},
+      "persona": {"type": "string", "description": "新的人设全文，职责也写在里面。会换掉原来的，要保留的部分一起写上"},
+      "model": {"type": "string", "description": "模型的名称"},
+      "effort": {"type": "string", "description": "推理强度"},
+      "account": {"type": "string", "description": "账户的名称，要是同一台电脑上同一个程序的"}
+    }}
+  },
+  {
     "name": "chat_read",
     "description": "看这个聊天里以前说过的话。写 id 看一条的全文；写 query 按内容找；都不写就从最近的往前看。上文里只给了开头、或没列出来的消息用它看。",
     "inputSchema": {"type": "object", "properties": {
@@ -80,6 +110,46 @@
       "query": {"type": "string", "description": "要找的词"},
       "before": {"type": "integer", "description": "只看这个编号之前的"},
       "limit": {"type": "integer", "description": "最多几条，默认 20，最多 50"}
+    }}
+  },
+  {
+    "name": "chat_search",
+    "description": "在对方能看到的所有聊天里找以前说过的话，只有和主人私聊时能用。对方问起别处聊过的事、或说不清在哪个聊天时用；当前聊天用 chat_read。先写 query 找，再写结果里的 chat 和 id 看那条的全文和前后几条。回答时说明是在哪个聊天里找到的。",
+    "inputSchema": {"type": "object", "properties": {
+      "query": {"type": "string", "description": "要找的词，几个词用空格分开，要都出现才算"},
+      "before": {"type": "string", "description": "接着往前找：写上次结果里的 next"},
+      "chat": {"type": "string", "description": "搜索结果里的 chat，和 id 一起写"},
+      "id": {"type": "integer", "description": "搜索结果里的 id"}
+    }}
+  },
+  {
+    "name": "file_list",
+    "description": "看这个聊天里发过哪些文件，新的在前。有人提到以前发的文件、而你手上没有时用。",
+    "inputSchema": {"type": "object", "properties": {
+      "query": {"type": "string", "description": "文件名里的词"},
+      "before": {"type": "integer", "description": "只看这条消息编号之前的"},
+      "limit": {"type": "integer", "description": "最多几个，默认 20，最多 50"}
+    }}
+  },
+  {
+    "name": "file_read",
+    "description": "读这个聊天里一个文件的文字：PDF、Word、Excel、PowerPoint、文本和已转成文字的语音。图片和扫描件里的字读不到。",
+    "inputSchema": {"type": "object", "required": ["id"], "properties": {
+      "id": {"type": "string", "description": "file_list 返回的 id"},
+      "skip": {"type": "integer", "description": "跳过前面多少字，长文件接着看"}
+    }}
+  },
+  {
+    "name": "quota_read",
+    "description": "看还剩多少额度或余额：群里是这个群的各个 Bot，私聊是对方自己的各个 Bot。要派比较大的活、或有人问起额度时用。",
+    "inputSchema": {"type": "object", "properties": {}}
+  },
+  {
+    "name": "topic_create",
+    "description": "把一件独立的事放到新话题里做，那边马上开始，这里不受影响。只在和对方私聊时能用，并且对方同时提了几件不相干的事、或要你另开一个话题时才用；同一件事的后续留在这里做。",
+    "inputSchema": {"type": "object", "required": ["title", "note"], "properties": {
+      "title": {"type": "string", "description": "话题名称，最多 40 字"},
+      "note": {"type": "string", "description": "要做什么、已经知道什么、要注意什么。那边看不到这里的聊天，要写完整"}
     }}
   },
   {

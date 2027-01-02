@@ -12,6 +12,7 @@ pub mod share;
 pub mod stats;
 pub mod trace;
 pub mod vault;
+pub mod words;
 
 pub use db::{Conn, Db, Tx};
 pub use errors::{Fail, Res, not_found};

@@ -6,7 +6,7 @@ use fan_gateway::{
     api, chat,
     collab::{apis, computers, export, side, solo, team, topics},
     identity, machines, panel,
-    platform::{App, Res, bus::Hub, config::Config, db, files::Files, push, share, stats, vault::Vault},
+    platform::{App, Res, bus::Hub, config::Config, db, files::Files, push, share, stats, vault::Vault, words},
 };
 
 type Failed = Box<dyn std::error::Error>;
@@ -102,8 +102,16 @@ async fn serve(app: App, address: SocketAddr) -> Result<(), Failed> {
     Ok(())
 }
 
+fn main() -> Result<(), Failed> {
+    let mut args = env::args().skip(1);
+    if args.next().is_some_and(|a| a == words::ARGUMENT) {
+        std::process::exit(words::serve(&args.next().unwrap_or_default())); // knows nothing of the rest
+    }
+    gateway()
+}
+
 #[tokio::main]
-async fn main() -> Result<(), Failed> {
+async fn gateway() -> Result<(), Failed> {
     let filter = tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,sqlx::postgres::notice=warn".into());
     tracing_subscriber::fmt().with_env_filter(filter).with_writer(std::io::stderr).init();
     let config = Config::load()?;

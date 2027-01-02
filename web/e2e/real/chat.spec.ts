@@ -273,6 +273,29 @@ test('several forwarded at once are one card for people and all of it for a Bot'
   await boss.keyboard.press('Escape');
 });
 
+test('what a Bot would do in my name happens once I agree', async () => {
+  const [bot, other] = world.at.bots;
+  await open(boss, bot.chat);
+  await say(boss, `!tool message_propose {"to": "ann", "text": "周六九点见"}\n!tool group_propose {"title": "植物园", "people": ["ann"], "bots": ["${other.name}"]}\n!say 请确认`);
+  const message = boss.getByRole('region', {name: '发送到“ann”'}), group = boss.getByRole('region', {name: '创建群聊“植物园”'});
+  await expect(group).toContainText('邀请 1 位好友、1 个 Bot');
+  await message.getByRole('button', {name: '编辑后发送'}).click();
+  const box = boss.getByRole('dialog', {name: '发送到“ann”'});
+  await box.getByLabel('消息内容').fill('周六十点见');
+  await box.getByRole('button', {name: '发送', exact: true}).click();
+  await expect(message).toHaveCount(0);
+  await group.getByRole('button', {name: '创建', exact: true}).click();
+  await expect(group).toHaveCount(0);
+  await talk(boss).locator('.ev').filter({hasText: '已创建群聊“植物园”'}).getByRole('button', {name: '打开'}).click();
+  await expect(talk(boss).getByText('创建了群聊')).toBeVisible();
+  await open(boss, bot.chat);
+  await talk(boss).locator('.ev').filter({hasText: '已发送到“ann”'}).getByRole('button', {name: '打开'}).click();
+  await expect(talk(boss).getByText('周六十点见', {exact: true})).toBeVisible();
+  const there = boss.url().split('/').pop()!;
+  await open(ann, there);
+  await expect(talk(ann).getByText('周六十点见', {exact: true})).toBeVisible();
+});
+
 test('a friend has a Bot on a shared computer until it is taken back', async () => {
   await boss.goto(`${world.at.url}/me/machines`);
   await boss.getByRole('button', {name: '分享给好友'}).click();

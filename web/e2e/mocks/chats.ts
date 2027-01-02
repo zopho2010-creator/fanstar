@@ -297,16 +297,18 @@ const topic = (n: number, title: string | null, said: string, at: number, more: 
   ...more,
 });
 const branched = {id: 'm_t1_0', seq: 1, sender_kind: 'system' as const, sender_id: null, parts: [{kind: 'event' as const, event: 'branched' as const, by: 'u_me', who: [], text: ''}], created_at: NOW - 4 * MIN, recalled: false};
+/** What a Bot leaves behind where it opened a topic of its own accord. */
+const begun = {...branched, id: 'm_t1_3', seq: 3, parts: [{kind: 'event' as const, event: 'note' as const, by: 'b_dev', who: [], text: '已新建话题“整理接口文档”', topic: 'c0_2'}], created_at: NOW - 2 * MIN};
 const run = (n: number, state: 'running' | 'waiting') => [{...DIRECT_BOT_CHAT.runs[0], id: `r_t${n}`, state, ended_at: null, replies: []}];
 export const TOPICS: ChatNews[] = [
-  topic(1, '修复登录超时', '', NOW, {runs: run(1, 'running'), parts: [{run_id: 'r_t1', pos: 0, body: {kind: 'step', title: 'session.rs', tool: 'edit', status: 'running', paths: ['E:\\projects\\fan\\session.rs']}}], messages: [branched, {...DIRECT_BOT_CHAT.messages[0], id: 'm_t1_1', seq: 2, parts: [{kind: 'text', text: '登录页等 30 秒才报超时，改成 10 秒，失败时给个重试按钮'}], created_at: NOW - 3 * MIN}]}),
+  topic(1, '修复登录超时', '', NOW, {runs: run(1, 'running'), parts: [{run_id: 'r_t1', pos: 0, body: {kind: 'step', title: 'session.rs', tool: 'edit', status: 'running', paths: ['E:\\projects\\fan\\session.rs']}}], messages: [branched, {...DIRECT_BOT_CHAT.messages[0], id: 'm_t1_1', seq: 2, parts: [{kind: 'text', text: '登录页等 30 秒才报超时，改成 10 秒，失败时给个重试按钮'}], created_at: NOW - 3 * MIN}, begun]}),
   topic(2, '整理接口文档', '文档整理好了', NOW - 5 * MIN),
   topic(3, '升级测试库', '', NOW - 9 * MIN, {runs: run(3, 'waiting')}),
   ...['把构建时间从两分钟降到三十秒以内的几种办法', '写发布说明', '清理旧依赖', '调查内存占用'].map((title, k) => topic(4 + k, title, '好了', NOW - (k + 1) * DAY)),
 ];
 /** The chat they all belong to, once there are others. */
 export const FIRST_TOPIC = {...DIRECT_BOT_CHAT, title: '三千元手机选购'} as ChatNews;
-export const TOPIC_PREFS = TOPICS.map(t => ({chat_id: t.id, read_seq: t.id === 'c0_2' ? 0 : 2, mention_seq: 0, hidden_before_seq: 0, muted: false, pinned: false, gone: false, sort: null}));
+export const TOPIC_PREFS = TOPICS.map(t => ({chat_id: t.id, read_seq: t.id === 'c0_2' ? 0 : 3, mention_seq: 0, hidden_before_seq: 0, muted: false, pinned: false, gone: false, sort: null}));
 
 export function handleChats({route, path, method}: MockRequest): Promise<void> | null {
   if (path === '/messages/forward') return json(route, {});

@@ -173,6 +173,7 @@ async fn chat_news(app: &App, chat_id: &str, hidden: i64, since: i64, first: i64
     }
     let these = (since == 0).then(|| ids_of(&runs));
     let (done, drafts) = panel::of_runs(now, chat_id, since, these.as_deref()).await?;
+    let (proposals, offers) = store::proposals_news(&mut *now, chat_id, since, these.as_deref()).await?;
     let news = json!({
         "id": chat_id,
         "rev": head,
@@ -196,7 +197,8 @@ async fn chat_news(app: &App, chat_id: &str, hidden: i64, since: i64, first: i64
         "placements": panel::news(now, chat_id, since).await?,
         "changes": done,
         "drafts": drafts,
-        "proposals": store::proposals_news(&mut *now, chat_id, since, these.as_deref()).await?,
+        "proposals": proposals,
+        "offers": offers,
         "memory": null, // a group had some of its own once
         "uses": memory::uses(now, chat_id, since, these.as_deref()).await?,
     });
@@ -211,9 +213,9 @@ pub async fn older(app: &App, chat_id: &str, user_id: &str, before: i64, until: 
     let News { runs, parts, dues, .. } = runs::of_messages(now, chat_id, from, before).await?;
     let these = ids_of(&runs);
     let (changes, drafts) = panel::of_runs(now, chat_id, 0, Some(&these)).await?;
-    let proposals = store::proposals_news(&mut *now, chat_id, 0, Some(&these)).await?;
+    let (proposals, offers) = store::proposals_news(&mut *now, chat_id, 0, Some(&these)).await?;
     let uses = memory::uses(now, chat_id, 0, Some(&these)).await?;
     Ok(
-        json!({"messages": messages, "more": more, "proposals": proposals, "runs": runs, "parts": parts, "dues": dues, "changes": changes, "drafts": drafts, "uses": uses}),
+        json!({"messages": messages, "more": more, "proposals": proposals, "offers": offers, "runs": runs, "parts": parts, "dues": dues, "changes": changes, "drafts": drafts, "uses": uses}),
     )
 }

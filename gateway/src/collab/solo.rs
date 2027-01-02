@@ -522,16 +522,16 @@ impl Solo {
         let shown = &pictures[pictures.len().saturating_sub(PICTURES)..];
         let mut out = Vec::new();
         for turn in turns {
-            out.push(self.read(&turn.inputs, shown, String::new()).await?);
+            out.push(self.read(&turn.inputs, shown, model.tools != Some(false), String::new()).await?);
             if !turn.text.trim().is_empty() {
                 out.push(Message::Bot(turn.text.trim().into()));
             }
         }
-        out.push(self.read(&self.inputs, shown, format!("{}\n", clock(self.app.config.clock))).await?);
+        out.push(self.read(&self.inputs, shown, model.tools != Some(false), format!("{}\n", clock(self.app.config.clock))).await?);
         Ok(out)
     }
     /// Messages with the pictures and short texts that came with them.
-    async fn read(&self, inputs: &[Input], shown: &[&str], begin: String) -> Res<Message> {
+    async fn read(&self, inputs: &[Input], shown: &[&str], tools: bool, begin: String) -> Res<Message> {
         let (mut text, mut images) = (begin, Vec::new());
         for (i, input) in inputs.iter().enumerate() {
             text += if i > 0 { "\n\n" } else { "" };
@@ -555,6 +555,7 @@ impl Solo {
                     Some(bytes) if !bytes.contains(&0) && std::str::from_utf8(&bytes).is_ok() => {
                         text += &format!("\n\n文件“{}”的内容：\n{}\n（文件结束）", file.name, String::from_utf8_lossy(&bytes));
                     }
+                    _ if tools => text += &format!("\n（文件“{}”，编号 {}，用 file_read 看里面的文字）", file.name, file.id),
                     _ => text += &format!("\n（“{}”这种文件你打不开）", file.name),
                 }
             }

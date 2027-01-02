@@ -115,7 +115,7 @@ pub async fn hand_over(app: &App, user: &User, chat_id: &str, bot_id: &str, new:
         let id = match chat::topic_with(&mut tx, &home, &user.id, new.client_id).await? {
             Some(id) => id,
             None => {
-                let id = topics::open_in(&mut tx, user, &home, None).await?;
+                let id = topics::open_in(&mut tx, &user.id, &home, None).await?;
                 let title = from.title.clone().filter(|t| !t.is_empty());
                 topics::name_as(&mut tx, &id, &title.unwrap_or_else(|| format!("接手{name}的工作"))).await?;
                 id
@@ -307,6 +307,16 @@ pub async fn transfer(app: &App, user: &User, run_id: &str, new: &Transfer<'_>) 
     Ok(json!({"chat_id": chat_id, "message_id": posted.id, "run_id": run.id, "repeated": posted.repeated}))
 }
 
+/// Whoever asked hears what the Bot proposes, also when their page is closed.
+pub(super) async fn tell(tx: &mut Tx, run: &Run, chat: &Chat, what: &str) -> Res<()> {
+    let bot = bots::get(tx, &run.bot_id).await?;
+    let given = chat::nicknames(tx, &chat.id).await?;
+    let title = chat.heading().unwrap_or(&bot.name);
+    let text = format!("{} 提议{what}", given.get(&bot.id).unwrap_or(&bot.name));
+    let note = push::Push { kind: "ask", title, text: &text, open: format!("/chat/{}", chat.id), tag: format!("run:{}", run.id) };
+    identity::tell(tx, &run.requested_by, &note).await
+}
+
 /// A Bot thinks another one should do it. The last proposal of an answer counts.
 pub async fn propose(app: &App, run: &Run, to: &str, note: &str) -> Res<String> {
     let mut tx = Tx::begin(&app.db).await?;
@@ -330,20 +340,19 @@ pub async fn propose(app: &App, run: &Run, to: &str, note: &str) -> Res<String> 
         ));
     };
     let note: String = note.chars().take(NOTE).collect();
-    store::propose(
-        &mut tx,
-        &store::Proposal { id: &new_id("t"), chat_id: &chat.id, run_id: &run.id, bot_id: &run.bot_id, to_bot: id, note: &note },
-    )
-    .await?;
-    let bot = bots::get(&mut tx, &run.bot_id).await?;
-    let title = chat.heading().unwrap_or(&bot.name);
-    let text = format!("{} 提议交给 {name}", given.get(&bot.id).unwrap_or(&bot.name));
-    identity::tell(
-        &mut tx,
-        &run.requested_by,
-        &push::Push { kind: "ask", title, text: &text, open: format!("/chat/{}", chat.id), tag: format!("run:{}", run.id) },
-    )
-    .await?;
+    let new = store::Proposal {
+        id: &new_id("t"),
+        chat_id: &chat.id,
+        run_id: &run.id,
+        bot_id: &run.bot_id,
+        kind: "handover",
+        about: "",
+        to_bot: Some(id),
+        note: &note,
+        what: None,
+    };
+    store::propose(&mut tx, &new).await?;
+    tell(&mut tx, run, &chat, &format!("交给 {name}")).await?;
     tx.commit().await?;
     Ok(format!("回复下面会有一个“交给{name}”的提议，由对方决定交不交。不要自己再说一遍留言。"))
 }

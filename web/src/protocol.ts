@@ -92,7 +92,7 @@ export interface Member { kind: 'user' | 'bot'; id: string; nickname: string | n
 export interface TextPart { kind: 'text'; text: string; mentions?: string[] }
 /** With `seconds` it is a voice message; `text` is what was said in it, once something has written it down. `held`: it is on the computer of the Bot that sent it. */
 export interface FilePart { kind: 'file'; id: string; name: string; mime: string; size: number; width: number | null; height: number | null; seconds?: number; text?: string; held?: boolean }
-export interface EventPart { kind: 'event'; event: 'friends' | 'created' | 'added' | 'removed' | 'left' | 'renamed' | 'placed' | 'note' | 'not_shared' | 'branched' | 'imported' | 'compacted' | 'compact_undone' | 'brief'; by: string; who: string[]; text: string; about?: string; /** `compacted`: tokens. */ before?: number; after?: number }
+export interface EventPart { kind: 'event'; event: 'friends' | 'created' | 'added' | 'removed' | 'left' | 'renamed' | 'placed' | 'note' | 'not_shared' | 'branched' | 'imported' | 'compacted' | 'compact_undone' | 'brief'; by: string; who: string[]; text: string; about?: string; /** `note`: the topic it tells of. */ topic?: string; /** `compacted`: tokens. */ before?: number; after?: number }
 export interface BotCard { kind: 'card'; type: 'bot'; id: string; name: string; shape: number; color: number; text: string }
 export interface TaskCard { kind: 'card'; type: 'task'; id: string; place: string; name: string; icon: string; color: number; text: string }
 export interface ComponentCard { kind: 'card'; type: 'component'; id: string; version: number; name: string; icon: string; color: number; text: string }
@@ -152,6 +152,15 @@ export interface Group { coordinator_id: string | null; relay_limit: number; wor
 export interface Round { root_id: string; hops: number; allowed: number }
 /** A Bot suggests handing work to another Bot; a person decides. */
 export interface Proposal { id: string; run_id: string; bot_id: string; to_bot: string; note: string; state: 'open' | 'done' | 'ignored' }
+
+/** What a Bot would do outside this chat in my name, until I agree or not. */
+interface Offered { id: string; run_id: string; bot_id: string; state: Proposal['state'] }
+/** To a chat, or to a friend there is none with in my list; `messages` of this chat are passed on with it. */
+export interface MessageOffer extends Offered { kind: 'message'; what: {chat: string | null; user: string | null; name: string; text: string; messages: string[]} }
+export interface GroupOffer extends Offered { kind: 'group'; what: {title: string; users: string[]; bots: string[]} }
+/** Only what becomes different. An empty account is the login of the computer. */
+export interface BotOffer extends Offered { kind: 'bot'; what: {id: string; name?: string; persona?: string; model?: string; effort?: string; account?: string} }
+export type Offer = MessageOffer | GroupOffer | BotOffer;
 
 /** Something one Bot knows, alone with me (`bot`) or in one group (`member`, its place is `group/Bot`); or what a Bot proposes for the
     text all my Bots know (`user`) or for what a group is for (`intro`). A list has only the beginning of a long one. */
@@ -217,7 +226,7 @@ export interface UserNews {
   type: 'user'; rev: number; reset: boolean; me: Me | null; prefs: Pref[]; contacts: Contact[]; requests: FriendRequest[]; people: Person[];
   machines: Machine[]; bots: Bot[]; machine_shares?: MachineShare[]; shared_machines?: SharedMachine[]; memory?: {rev: number; pending: number; bots: Record<string, number>} | null; abilities: Ability[]; packs: Pack[]; apis: Api[];
 }
-export interface Work { runs: Run[]; parts: RunPart[]; dues: Due[]; changes: Change[]; drafts: Draft[]; uses: Uses[]; proposals: Proposal[] }
+export interface Work { runs: Run[]; parts: RunPart[]; dues: Due[]; changes: Change[]; drafts: Draft[]; uses: Uses[]; proposals: Proposal[]; offers?: Offer[] }
 export interface ChatNews extends Work {
   type: 'chat'; id: string; rev: number; reset: boolean; kind: 'direct' | 'group'; title: string | null; owner_id: string | null; last_seq: number;
   /** A topic: the chat with the Bot it belongs to. */

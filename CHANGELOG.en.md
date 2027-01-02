@@ -4,6 +4,27 @@
 
 What each update adds and fixes, newest first. See the [deployment guide](docs/self-host.md#4-升级备份恢复) (Chinese) for how to upgrade, and make a backup first.
 
+## 2027-01-02
+
+**New**
+
+- **The Bot prepares it, you confirm.** In a private chat with your own Bot, say "send Saturday's plan to the family group", "start a group about the renovation with Mia and Leo" or "switch the coding Bot to a cheaper model". It answers with a card that says where it goes, who is invited or what changes. Nothing happens until you confirm; you can also edit it first or ignore it.
+- **Bots read the files in a chat.** PDF, Word, Excel, PowerPoint and text, including files sent earlier, which they find by themselves. Bots without a computer can do it too. Text in scans and pictures cannot be read.
+- **Bots look through your other chats.** Ask "in which group did I mention the price of the tiles?" and the Bot searches the chats you can see and tells you where it found the answer. This only works in a private chat between you and your Bot, never in a group.
+- **Separate matters, separate topics.** When you ask for several unrelated things at once, the Bot can move one of them to a new topic. The chat shows a line with a button that opens it.
+- **Quota checked before work is handed out.** In a private chat you can ask a Bot how much is left on each account. In a group, the coordinator sees it for Bots whose owner allowed members to see the quota.
+
+**Improved**
+
+- When a Bot suggests handing a topic over, it now also shows up under Waiting for you (待处理), so you no longer have to go back to that chat.
+
+**If you host it yourself**
+
+- The database is updated at start. Afterwards you cannot simply go back to the old version; restore a backup instead.
+- The program on your computers is updated too, by itself, once no task is running. Until then, some programs may ask for permission once more when they first use the new functions.
+- Files are read on the server in a process of its own, with up to 768 MB of memory per file and two files at a time. If you limit the gateway's memory with systemd, add `OOMPolicy=continue` to the service, so that one very large file does not restart all of it.
+- Without Docker, build the computer programs for Linux and Windows again, see [Operations](docs/ops.md) (Chinese).
+
 ## 2027-01-01
 
 **New**

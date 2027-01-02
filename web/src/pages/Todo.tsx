@@ -1,10 +1,11 @@
 import {useNavigate} from 'react-router-dom';
 import {api} from '@/api';
 import {AskCard, Permission, plainAsk} from '@/chat/AskCard';
+import {OfferCard} from '@/chat/Offers';
 import {when} from '@/lib/time';
 import {placeName, useOverview} from '@/memory/load';
 import type {Ability, Memory} from '@/protocol';
-import {askTitle, chatName, isTopic, nameOf, topicName, useProposed, useWaiting, type S, type Waiting} from '@/sync/select';
+import {askTitle, chatName, isTopic, nameOf, topicName, useOffered, useProposed, useWaiting, type S, type Waiting} from '@/sync/select';
 import {useStore} from '@/sync/store';
 import {BotFace, Face} from '@/ui/Face';
 import {Btn, Card, Row} from '@/ui/parts';
@@ -13,11 +14,11 @@ import {attempt, useBusy} from '@/ui/popups';
 // What waits for me, from all chats: on a page of its own, and beside the list when no chat is open.
 
 /** Which of the chats, when the name of the Bot does not say it. */
-const placeIn = (s: S, w: Waiting) => (w.chat.kind === 'group' ? chatName(s, w.chat) : isTopic(s, w.chat) || w.chat.title ? topicName(w.chat) : '');
+const placeIn = (s: S, w: Pick<Waiting, 'chat'>) => (w.chat.kind === 'group' ? chatName(s, w.chat) : isTopic(s, w.chat) || w.chat.title ? topicName(w.chat) : '');
 
 /** `brief`: what fits on one row is answered there. */
 export function Todo({brief}: {brief?: boolean}) {
-  const s = useStore(), waiting = useWaiting(), proposed = useProposed(), {data} = useOverview();
+  const s = useStore(), waiting = useWaiting(), offered = useOffered(), proposed = useProposed(), {data} = useOverview();
   const rows = brief ? waiting.filter(w => plainAsk(w.ask)) : [], cards = waiting.filter(w => !rows.includes(w));
   return (
     <div className="todo flex flex-col gap-4">
@@ -27,6 +28,9 @@ export function Todo({brief}: {brief?: boolean}) {
           <Row chev to={`/chat/${chat.id}`} lead={<BotFace shape={bot?.shape ?? 0} color={bot?.color ?? 0} mood="wait" size={40} />} t={nameOf(s, run.bot_id, chat)} sub={[question ? '' : askTitle(ask), placeIn(s, w)].filter(Boolean).join('，')} right={when(run.created_at)} />
         } />
       ); })}
+      {offered.map(o => <OfferCard key={o.offer.id} chat={o.chat} offer={o.offer} head={
+        <Row chev to={`/chat/${o.chat.id}`} lead={<Face id={o.run.bot_id} chat={o.chat} size={40} still />} t={nameOf(s, o.run.bot_id, o.chat)} sub={placeIn(s, o) || undefined} right={when(o.run.created_at)} />
+      } />)}
       {proposed.map(a => <Offered key={a.id} ability={a} />)}
       {data?.pending.map(m => <Noted key={m.id} m={m} />)}
     </div>

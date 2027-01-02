@@ -3,7 +3,7 @@ import type {RunPart, Source, StepBody} from '@/protocol';
 /** fan's own tools: what they change is told in the chat itself. */
 export const OWN: Record<string, string> = {
   panel_list: '查看侧栏', panel_read: '读取侧栏内容', panel_write: '修改侧栏内容', panel_undo: '撤销改动', component_guide: '查看插件规范', component_get: '查看插件代码', component_preview: '准备预览',
-  chat_read: '查看聊天记录', memory_list: '查看记忆', memory_search: '搜索记忆', memory_save: '保存记忆', memory_delete: '删除记忆', ability_propose: '提议添加能力', file_send: '发送文件', folder_list: '查看目录', folder_read: '读取文件', folder_search: '查找文字', handover_propose: '提议转交',
+  chat_read: '查看聊天记录', chat_search: '搜索其他聊天', file_list: '查看聊天里的文件', file_read: '读取文件内容', quota_read: '查看剩余额度', topic_create: '新建话题', memory_list: '查看记忆', memory_search: '搜索记忆', memory_save: '保存记忆', memory_delete: '删除记忆', ability_propose: '提议添加能力', file_send: '发送文件', folder_list: '查看目录', folder_read: '读取文件', folder_search: '查找文字', handover_propose: '提议转交', message_propose: '提议发送消息', group_propose: '提议创建群聊', bot_propose: '提议修改 Bot',
 };
 export const ownTool = (step: StepBody) => OWN[step.title.replace(/^fan:/, '')];
 /** Whether a run did more than talk. This alone decides what a chat shows of it; there are no kinds of Bots. */

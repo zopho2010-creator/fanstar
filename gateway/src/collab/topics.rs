@@ -1,6 +1,6 @@
 //! Several topics with one Bot. A topic is a chat of its own with the same two members, so messages, context, unread and work are
 //! separate and may go on at the same time. The plugins and what is chosen for the Bot belong to the chat it was opened from.
-use super::{plain, prompt, talk, work};
+use super::{plain, prompt, store, talk, work};
 use crate::{
     chat::{self, Actor, Chat, Message},
     identity::User,
@@ -27,23 +27,23 @@ pub(super) async fn family(tx: &mut Tx, chat: &Chat) -> Res<Vec<String>> {
 pub async fn open(app: &App, user: &User, chat_id: &str, message_id: Option<&str>) -> Res<String> {
     let mut tx = Tx::begin(&app.db).await?;
     tx.user(&user.id).await?;
-    let id = open_in(&mut tx, user, chat_id, message_id).await?;
+    let id = open_in(&mut tx, &user.id, chat_id, message_id).await?;
     tx.commit().await?;
     Ok(id)
 }
 /// The same as part of something else; the caller has locked the user.
-pub(super) async fn open_in(tx: &mut Tx, user: &User, chat_id: &str, message_id: Option<&str>) -> Res<String> {
-    let from = chat::open_for(tx, &user.id, chat_id).await?;
+pub(super) async fn open_in(tx: &mut Tx, user_id: &str, chat_id: &str, message_id: Option<&str>) -> Res<String> {
+    let from = chat::open_for(tx, user_id, chat_id).await?;
     let bots = chat::members_in(tx, chat_id, Actor::Bot).await?;
     let bot_id =
         bots.first().filter(|_| from.kind == "direct").ok_or_else(|| Fail::new(409, "direct_only", "只能在与 Bot 的私聊中新建话题"))?;
     if from.guest_until.is_some() {
         return Err(Fail::new(409, "guest_only", "与留言助手的对话不能新建话题"));
     }
-    talk::check_may_write(tx, &user.id, &from).await?;
+    talk::check_may_write(tx, user_id, &from).await?;
     let upto = match message_id {
         Some(id) => {
-            let mine = chat::pref_in(tx, &user.id, chat_id).await?.ok_or_else(not_found)?;
+            let mine = chat::pref_in(tx, user_id, chat_id).await?.ok_or_else(not_found)?;
             let message = chat::message_in(tx, id).await?;
             Some(message.filter(|m| m.chat_id == chat_id && !m.recalled && m.seq > mine.hidden_before_seq).ok_or_else(not_found)?.seq)
         }
@@ -57,7 +57,7 @@ pub(super) async fn open_in(tx: &mut Tx, user: &User, chat_id: &str, message_id:
     }
     let id = match unused {
         Some(id) => id,
-        None => chat::add_topic(tx, &user.id, bot_id, from.home(), upto.map(|seq| (chat_id, seq))).await?,
+        None => chat::add_topic(tx, user_id, bot_id, from.home(), upto.map(|seq| (chat_id, seq))).await?,
     };
     let chosen = runs::slot(tx, chat_id, bot_id).await?; // it goes on as in the one it was opened from
     let slot = runs::slot(tx, &id, bot_id).await?;
@@ -74,11 +74,11 @@ pub(super) async fn open_in(tx: &mut Tx, user: &User, chat_id: &str, message_id:
     runs::set_slot(tx, &id, bot_id, &same).await?;
     if upto.is_some() {
         let topic = chat::get(tx, &id).await?;
-        if let Some(text) = said_before(tx, &user.id, &topic).await? {
+        if let Some(text) = said_before(tx, user_id, &topic).await? {
             runs::set_carry(tx, &slot.session_id, &text).await?;
         }
-        chat::add_event(tx, &id, "branched", &user.id, &[], from.title.as_deref().unwrap_or_default()).await?;
-        chat::read_all(tx, &user.id, &id).await?;
+        chat::add_event(tx, &id, "branched", user_id, &[], from.title.as_deref().unwrap_or_default()).await?;
+        chat::read_all(tx, user_id, &id).await?;
     }
     Ok(id)
 }
@@ -184,6 +184,7 @@ pub async fn tidy(app: &App) -> Res<()> {
             continue;
         }
         let topic = chat::get(&mut tx, &id).await?;
+        store::erase_proposals(&mut tx, &id).await?;
         runs::erase(&mut tx, &id).await?;
         panel::erase(&mut tx, &id).await?;
         let unused = chat::erase_topic(&mut tx, &topic).await?;

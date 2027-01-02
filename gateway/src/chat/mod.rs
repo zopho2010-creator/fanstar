@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::platform::{App, Conn, DAY, Fail, MINUTE, Res, Tx, not_found, now};
 
-pub use store::{Actor, Chat, File, Message, Pref};
+pub use store::{Actor, Chat, File, Message, Pref, Sent};
 
 /// Between people; a Bot may be given more.
 pub const MAX_TEXT: usize = 8000;
@@ -695,6 +695,14 @@ pub async fn readable_file(app: &App, user_id: &str, id: &str) -> Res<File> {
 /// Without a check: the caller knows that this file may be read.
 pub async fn file(app: &App, id: &str) -> Res<File> {
     store::file(&app.db, id).await?.ok_or_else(not_found)
+}
+/// The same within a transaction, or `None`.
+pub async fn file_in(tx: &mut Tx, id: &str) -> Res<Option<File>> {
+    store::file(&mut **tx, id).await
+}
+/// Files sent after one place and before another, the newest first; `words` all have to be in the name.
+pub async fn files_between(tx: &mut Tx, chat_id: &str, after: i64, before: i64, words: &[String], most: i64) -> Res<Vec<Sent>> {
+    store::files_between(tx, chat_id, after, before, words, most).await
 }
 pub async fn own_voices(app: &App, user_id: &str, ids: &[String]) -> Res<Vec<File>> {
     store::own_voices(&app.db, user_id, ids).await

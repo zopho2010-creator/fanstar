@@ -13,12 +13,15 @@ use crate::{
 
 const MOST: usize = 50;
 
-/// Groups in one's list, friends and one's own Bots, and whoever a private chat is with. The ones talked with last come first.
 pub async fn names(app: &App, user_id: &str, text: &str) -> Res<Value> {
     let words = words(text);
-    if words.is_empty() {
-        return Ok(json!({"items": []}));
-    }
+    let mut found = if words.is_empty() { vec![] } else { known(app, user_id, &words).await? };
+    found.truncate(MOST);
+    Ok(json!({"items": found}))
+}
+/// Groups in one's list, friends and one's own Bots, and whoever a private chat is with. The ones talked with last come first.
+/// Only those with all these words in a name, without any all of them.
+pub(super) async fn known(app: &App, user_id: &str, words: &[String]) -> Res<Vec<Value>> {
     let now = &mut *Snapshot::take(&app.db).await?;
     let value = |row: &Value, name: &str| row[name].as_str().map(str::to_owned);
     let (mut groups, mut others, mut topics): (Vec<_>, Vec<_>, Vec<_>) = Default::default(); // (place in the list, …)
@@ -79,6 +82,5 @@ pub async fn names(app: &App, user_id: &str, text: &str) -> Res<Value> {
         }
     }
     found.sort_by_key(|(place, _)| *place);
-    found.truncate(MOST);
-    Ok(json!({"items": found.into_iter().map(|(_, row)| row).collect::<Vec<_>>()}))
+    Ok(found.into_iter().map(|(_, row)| row).collect())
 }

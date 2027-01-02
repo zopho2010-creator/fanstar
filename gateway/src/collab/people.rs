@@ -215,6 +215,7 @@ async fn erase(app: &App, user_id: &str, keep_admin: bool) -> Res<()> {
     let mut unused: Vec<String> = avatar.into_iter().collect();
     unused.extend(store::drop_feedback(&mut tx, user_id).await?);
     for id in &alone {
+        store::erase_proposals(&mut tx, id).await?;
         runs::erase(&mut tx, id).await?;
         panel::erase(&mut tx, id).await?;
         unused.extend(chat::erase(&mut tx, id).await?);

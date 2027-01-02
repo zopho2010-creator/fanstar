@@ -42,12 +42,15 @@ function Pick({guests, picked, change}: {guests: Guest[]; picked: string[]; chan
 }
 const split = (guests: Guest[], picked: string[]) => ({users: guests.filter(g => g.kind === 'user' && picked.includes(g.id)).map(g => g.id), bots: picked.filter(id => guests.some(g => g.id === id && g.kind === 'bot'))});
 
-export const newGroup = (go: NavigateFunction) => { openPopup(<New go={go} />); };
-function New({go}: {go: NavigateFunction}) {
-  const [picked, setPicked] = useState<string[]>([]), guests = useGuests(picked), [title, setTitle] = useState(''), close = useClose(), [busy, run] = useBusy(), me = useStore(s => s.me?.name ?? '');
+interface Made { title: string; users: string[]; bots: string[] }
+export const newGroup = (go: NavigateFunction) => { openPopup(<New send={async what => { let id = ''; const ok = await attempt(api<{id: string}>('POST', '/groups', what).then(r => { id = r.id; })); if (ok) go(`/chat/${id}`); return ok; }} />); };
+/** One that was proposed, to be changed first. */
+export const editGroup = (init: {title: string; picked: string[]; send: (what: Made) => Promise<boolean>}) => { openPopup(<New {...init} />); };
+function New({title: called = '', picked: first = [], send}: {title?: string; picked?: string[]; send: (what: Made) => Promise<boolean>}) {
+  const [picked, setPicked] = useState(first), guests = useGuests(picked), [title, setTitle] = useState(called), close = useClose(), [busy, run] = useBusy(), me = useStore(s => s.me?.name ?? '');
   const valid = picked.filter(id => guests.some(g => g.id === id));
   const named = title.trim() || (valid.length ? [me, ...valid.map(id => guests.find(g => g.id === id)?.name ?? '').filter(Boolean)].join('、').slice(0, 40) : '');
-  const make = () => void run(async () => { let id = ''; if (await attempt(api<{id: string}>('POST', '/groups', {title: named, ...split(guests, valid)}).then(r => { id = r.id; }))) { close(); go(`/chat/${id}`); } });
+  const make = () => void run(async () => { if (await send({title: named, ...split(guests, valid)})) close(); });
   return (
     <Popup title="创建群聊" action={<Btn kind="main" disabled={!valid.length || busy} onClick={make}>创建</Btn>}>
       <input className="field mb-2.5" value={title} onChange={e => setTitle(e.target.value)} maxLength={40} placeholder={named || '群名称'} aria-label="群名称" /><Pick guests={guests} picked={valid} change={setPicked} />

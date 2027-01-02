@@ -208,7 +208,7 @@ impl CustomAcp {
 }
 
 /// The tools of fan itself. One missing here is only asked about once more.
-const OWN: [&str; 15] = [
+const OWN: [&str; 23] = [
     "panel_list",
     "panel_read",
     "panel_write",
@@ -217,7 +217,15 @@ const OWN: [&str; 15] = [
     "component_get",
     "component_preview",
     "handover_propose",
+    "message_propose",
+    "group_propose",
+    "bot_propose",
     "chat_read",
+    "chat_search",
+    "file_list",
+    "file_read",
+    "quota_read",
+    "topic_create",
     "memory_list",
     "memory_search",
     "memory_save",

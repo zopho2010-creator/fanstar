@@ -498,10 +498,27 @@ pub async fn copy_file(tx: &mut Tx, id: &str, chat_id: &str, owner_id: &str) -> 
                SELECT $2,$3,$4, blob, name, mime, size, sha256, width, height, seconds, text, machine_id, held, $5 FROM files WHERE id = $1 RETURNING id";
     Ok(qs!(sql, id, new_id("f"), chat_id, owner_id, now()).fetch_optional(&mut **tx).await?)
 }
-pub async fn file(db: &Db, id: &str) -> Res<Option<File>> {
+pub async fn file(db: impl PgExecutor<'_>, id: &str) -> Res<Option<File>> {
     Ok(qa!(sql(FILE, "WHERE f.id = $1"), id).fetch_optional(db).await?)
 }
 /// Recordings of this person without words that no message has yet.
+#[derive(Debug, FromRow)]
+pub struct Sent {
+    pub id: String,
+    pub name: String,
+    pub mime: String,
+    pub size: i64,
+    pub seconds: Option<i32>,
+    pub seq: i64,
+    pub sender_id: Option<String>,
+    pub created_at: i64,
+}
+pub async fn files_between(tx: &mut Tx, chat_id: &str, after: i64, before: i64, words: &[String], most: i64) -> Res<Vec<Sent>> {
+    let sql = "SELECT f.id, f.name, f.mime, f.size, f.seconds, m.seq, m.sender_id, m.created_at FROM files f JOIN messages m ON m.id = f.message_id \
+               WHERE m.chat_id = $1 AND m.seq > $2 AND m.seq < $3 AND m.recalled_at IS NULL \
+               AND NOT EXISTS (SELECT 1 FROM unnest($4::text[]) AS word WHERE strpos(lower(f.name), word) = 0) ORDER BY m.seq DESC, f.id LIMIT $5";
+    Ok(qa!(sql, chat_id, after, before, words, most).fetch_all(&mut **tx).await?)
+}
 pub async fn own_voices(db: &Db, user_id: &str, ids: &[String]) -> Res<Vec<File>> {
     let rest = "WHERE f.id = ANY($1) AND f.owner_id = $2 AND f.message_id IS NULL AND f.seconds IS NOT NULL AND f.text IS NULL";
     Ok(qa!(sql(FILE, rest), ids, user_id).fetch_all(db).await?)

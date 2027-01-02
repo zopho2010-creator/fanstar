@@ -5,7 +5,7 @@ use axum::{
     routing::{get, patch, post, put},
 };
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Map, Value, json};
 
 use super::{
     super::web::{Body, Done, Me, done, reply, within},
@@ -18,9 +18,9 @@ use crate::{
     collab::{
         commands,
         computers::{self, Old},
-        contents, handover, memory, team, topics, work,
+        contents, handover, memory, offers, team, topics, work,
     },
-    platform::{App, Res},
+    platform::{App, Fail, Res},
     runs::{self, SlotChange},
 };
 
@@ -40,6 +40,7 @@ pub(super) fn routes() -> Router<App> {
         .route("/chats/{id}/brief", get(group_brief))
         .route("/chats/{id}/waiting", get(waiting_runs))
         .route("/chats/{id}/bots/{bot}/handover", get(see_handover).post(hand_over))
+        .route("/proposals/{id}/accept", post(accept_proposal))
         .route("/proposals/{id}/ignore", post(ignore_proposal))
         .route("/chats/{id}/bots/{bot}/sessions/import", post(import_session))
         .route("/chats/{id}/bots/{bot}/session", put(use_session))
@@ -219,6 +220,17 @@ async fn hand_over(State(app): S, Me(user): Me, Path((id, bot)): Path<(String, S
         client_id: within(&b.client_id, 64)?,
     };
     reply(json!({"chat_id": handover::hand_over(&app, &user, &id, &bot, &new).await?}))
+}
+/// What the person changed before they agreed, see `offers::changed`.
+#[derive(Deserialize)]
+struct Accept {
+    #[serde(default)]
+    what: Map<String, Value>,
+}
+async fn accept_proposal(State(app): S, Me(user): Me, Path(id): Id, Body(b): Body<Accept>) -> Done {
+    // On its own: a page that goes away in the middle leaves nothing half done.
+    let done = tokio::spawn(async move { offers::accept(&app, &user, &id, &b.what).await });
+    reply(json!({"chat_id": done.await.map_err(Fail::broken)??}))
 }
 async fn ignore_proposal(State(app): S, Me(user): Me, Path(id): Id) -> Done {
     handover::ignore(&app, &user, &id).await?;

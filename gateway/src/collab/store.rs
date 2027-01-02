@@ -174,31 +174,67 @@ pub struct Proposal<'a> {
     pub chat_id: &'a str,
     pub run_id: &'a str,
     pub bot_id: &'a str,
-    pub to_bot: &'a str,
+    pub kind: &'a str,
+    /// An answer may propose several things; about the same one the last proposal counts.
+    pub about: &'a str,
+    /// Whom work is handed to, and with which words.
+    pub to_bot: Option<&'a str>,
     pub note: &'a str,
+    /// Everything else, as its kind needs it.
+    pub what: Option<&'a Value>,
 }
 pub async fn propose(tx: &mut Tx, p: &Proposal<'_>) -> Res<()> {
     let rev = tx.chat(p.chat_id).await?;
-    let sql = "INSERT INTO proposals (id, chat_id, run_id, bot_id, to_bot, note, created_at, rev) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) \
-               ON CONFLICT (run_id) DO UPDATE SET to_bot = $5, note = $6, state = 'open', rev = $8";
-    q!(sql, p.id, p.chat_id, p.run_id, p.bot_id, p.to_bot, p.note, now(), rev).execute(&mut **tx).await?;
+    let sql = "INSERT INTO proposals (id, chat_id, run_id, bot_id, kind, about, to_bot, note, what, created_at, rev) \
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT (run_id, kind, about) \
+               DO UPDATE SET to_bot = $7, note = $8, what = $9, state = 'open', created_at = $10, rev = $11";
+    q!(sql, p.id, p.chat_id, p.run_id, p.bot_id, p.kind, p.about, p.to_bot, p.note, p.what, now(), rev).execute(&mut **tx).await?;
     Ok(())
 }
 pub async fn chat_of_proposal(tx: &mut Tx, id: &str) -> Res<Option<String>> {
     Ok(qs!("SELECT chat_id FROM proposals WHERE id = $1", id).fetch_optional(&mut **tx).await?)
 }
-pub async fn set_proposal(tx: &mut Tx, chat_id: &str, id: &str, state: &str) -> Res<()> {
+/// Whether it was still open.
+pub async fn set_proposal(tx: &mut Tx, chat_id: &str, id: &str, state: &str) -> Res<bool> {
     let rev = tx.chat(chat_id).await?;
-    q!("UPDATE proposals SET state = $3, rev = $4 WHERE id = $1 AND chat_id = $2 AND state = 'open'", id, chat_id, state, rev)
-        .execute(&mut **tx)
-        .await?;
+    let sql = "UPDATE proposals SET state = $3, rev = $4 WHERE id = $1 AND chat_id = $2 AND state = 'open'";
+    Ok(q!(sql, id, chat_id, state, rev).execute(&mut **tx).await?.rows_affected() > 0)
+}
+/// It could not be done after all.
+pub async fn reopen(tx: &mut Tx, chat_id: &str, id: &str) -> Res<()> {
+    let rev = tx.chat(chat_id).await?;
+    q!("UPDATE proposals SET state = 'open', rev = $2 WHERE id = $1 AND state = 'done'", id, rev).execute(&mut **tx).await?;
     Ok(())
 }
-/// Those of these runs, or everything that changed.
-pub async fn proposals_news(db: impl PgExecutor<'_>, chat_id: &str, since: i64, runs: Option<&[String]>) -> Res<Vec<Value>> {
-    let sql = "SELECT jsonb_build_object('id', id, 'run_id', run_id, 'bot_id', bot_id, 'to_bot', to_bot, 'note', note, 'state', state) FROM proposals \
+/// What a Bot would do outside this chat, unlike work it would hand over.
+#[derive(Debug, FromRow)]
+pub struct Offer {
+    pub id: String,
+    pub chat_id: String,
+    pub run_id: String,
+    pub bot_id: String,
+    pub kind: String,
+    pub what: Value,
+    pub created_at: i64,
+}
+pub async fn offer(tx: &mut Tx, id: &str) -> Res<Option<Offer>> {
+    let sql = "SELECT id, chat_id, run_id, bot_id, kind, what, created_at FROM proposals WHERE id = $1 AND what IS NOT NULL";
+    Ok(qa!(sql, id).fetch_optional(&mut **tx).await?)
+}
+pub async fn offered(tx: &mut Tx, run_id: &str) -> Res<i64> {
+    Ok(qs!("SELECT count(*) FROM proposals WHERE run_id = $1 AND what IS NOT NULL", run_id).fetch_one(&mut **tx).await?)
+}
+pub async fn erase_proposals(tx: &mut Tx, chat_id: &str) -> Res<()> {
+    q!("DELETE FROM proposals WHERE chat_id = $1", chat_id).execute(&mut **tx).await?;
+    Ok(())
+}
+/// Those of these runs, or everything that changed: work to hand over, and everything else. Older pages know only the first.
+pub async fn proposals_news(db: impl PgExecutor<'_>, chat_id: &str, since: i64, runs: Option<&[String]>) -> Res<(Vec<Value>, Vec<Value>)> {
+    let sql = "SELECT jsonb_build_object('id', id, 'run_id', run_id, 'bot_id', bot_id, 'state', state) || CASE WHEN what IS NULL \
+               THEN jsonb_build_object('to_bot', to_bot, 'note', note) ELSE jsonb_build_object('kind', kind, 'what', what) END FROM proposals \
                WHERE chat_id = $1 AND rev > $2 AND ($3::text[] IS NULL OR run_id = ANY($3)) ORDER BY id";
-    Ok(qs!(sql, chat_id, since, runs).fetch_all(db).await?)
+    let all: Vec<Value> = qs!(sql, chat_id, since, runs).fetch_all(db).await?;
+    Ok(all.into_iter().partition(|p| p["what"].is_null()))
 }
 
 // ---- feedback

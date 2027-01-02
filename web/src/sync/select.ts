@@ -1,5 +1,5 @@
 import {useMemo} from 'react';
-import type {Api, Bot, Ask, EventPart, Harness, Look, Machine, Message, Part, RecordPart, Permission, Run, SharedMachine} from '@/protocol';
+import type {Api, Bot, Ask, EventPart, Harness, Look, Machine, Message, Offer, Part, Proposal, RecordPart, Permission, Run, SharedMachine} from '@/protocol';
 import {useShallow} from 'zustand/react/shallow';
 import {acts, doingOf, fileName} from './deeds';
 import {useStore, type Chat} from './store';
@@ -114,8 +114,19 @@ export function useProposed() {
   const all = useStore(s => s.abilities);
   return useMemo(() => Object.values(all).filter(a => a.proposed_by && !a.removed), [all]);
 }
+/** What one run proposes and nobody has decided yet: work for another Bot, or something in my name. */
+export const openOffers = (chat: Pick<Chat, 'proposals' | 'offers'>, run: string): Array<Offer | Proposal> => [...Object.values(chat.proposals), ...Object.values(chat.offers)].filter(p => p.run_id === run && p.state === 'open').sort((a, b) => (a.id < b.id ? -1 : 1));
+export interface Offered { chat: Chat; run: Run; offer: Offer | Proposal }
+/** Those that are for me to decide, oldest first. Once the talk with this Bot went on they only stand in the chat. */
+export function useOffered(): Offered[] {
+  const chats = useStore(s => s.chats), me = useStore(s => s.me?.id);
+  return useMemo(() => Object.values(chats).filter(chat => Object.keys(chat.proposals).length || Object.keys(chat.offers).length).flatMap(chat => Object.keys(chat.slots).flatMap(bot => {
+    const run = lastRunOf(chat, bot);
+    return run && run.requested_by === me ? openOffers(chat, run.id).map(offer => ({chat, run, offer})) : [];
+  })).sort((a, b) => a.run.created_at - b.run.created_at), [chats, me]);
+}
 /** How many things wait for me. */
-export const useTodo = () => useWaiting().length + useProposed().length + useStore(s => s.memory?.pending ?? 0);
+export const useTodo = () => useWaiting().length + useOffered().length + useProposed().length + useStore(s => s.memory?.pending ?? 0);
 /** What the Harness calls it, else a plain word. */
 export const askTitle = (ask: Ask) => (ask.about === 'question' ? ask.title || '需要你回答' : ask.diffs.length ? `修改 ${ask.diffs.length > 1 ? `${ask.diffs.length} 个文件` : fileName(ask.diffs[0].path)}` : ask.tool === 'execute' && (!ask.title || ask.title === ask.detail) ? '运行一条命令' : ask.title || '需要你确认');
 export {fileName};

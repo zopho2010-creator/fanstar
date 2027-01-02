@@ -1,5 +1,5 @@
 import {create} from 'zustand';
-import type {Ability, Api, Bot, BotProfile, Change, ChatNews, Contact, Draft as Made, Due, FilePart, FriendRequest, Group, Machine, MachineShare, Me, Member, Message, Motion, News, Older, Pack, Person, Placement, Pref, Proposal, Quote, Round, Run, RunPart, SharedMachine, Slot, UserNews, Uses, Work} from '@/protocol';
+import type {Ability, Api, Bot, BotProfile, Change, ChatNews, Contact, Draft as Made, Due, FilePart, FriendRequest, Group, Machine, MachineShare, Me, Member, Message, Motion, News, Offer, Older, Pack, Person, Placement, Pref, Proposal, Quote, Round, Run, RunPart, SharedMachine, Slot, UserNews, Uses, Work} from '@/protocol';
 
 /** One chat as this page holds it: an unbroken run of messages up to the newest, and the work that belongs to them. */
 export interface Chat {
@@ -12,7 +12,7 @@ export interface Chat {
   group: Group | null; rounds: Record<string, Round>; slots: Record<string, Slot>;
   runs: Record<string, Run>; parts: Record<string, RunPart[]>; dues: Record<string, Due>;
   placements: Record<string, Placement>; changes: Record<string, Change>; drafts: Record<string, Made>;
-  uses: Record<string, Uses>; proposals: Record<string, Proposal>;
+  uses: Record<string, Uses>; proposals: Record<string, Proposal>; offers: Record<string, Offer>;
 }
 /** Written here, not yet seen coming back from the gateway. */
 export interface Outgoing {
@@ -84,7 +84,7 @@ function merge(held: Message[], news: Message[]): Message[] {
 }
 
 /** A part has a fixed place and is replaced as a whole; only the runs that changed get a new list. */
-function withWork(old: Pick<Chat, 'runs' | 'parts' | 'dues' | 'changes' | 'drafts' | 'uses' | 'proposals'> | undefined, work: Work) {
+function withWork(old: Pick<Chat, 'runs' | 'parts' | 'dues' | 'changes' | 'drafts' | 'uses' | 'proposals' | 'offers'> | undefined, work: Work) {
   let parts = old?.parts ?? {};
   if (work.parts.length) {
     const changed = new Map<string, Map<number, RunPart>>();
@@ -95,7 +95,7 @@ function withWork(old: Pick<Chat, 'runs' | 'parts' | 'dues' | 'changes' | 'draft
     }
     parts = {...parts, ...Object.fromEntries([...changed].map(([run, list]) => [run, [...list.values()].sort((a, b) => a.pos - b.pos)]))};
   }
-  return {parts, runs: over(old?.runs, work.runs, id), dues: over(old?.dues, work.dues, d => `${d.message_id} ${d.bot_id} ${d.turn}`), changes: over(old?.changes, work.changes, id), drafts: over(old?.drafts, work.drafts, id), uses: over(old?.uses, work.uses, u => u.run_id), proposals: over(old?.proposals, work.proposals ?? [], id)};
+  return {parts, runs: over(old?.runs, work.runs, id), dues: over(old?.dues, work.dues, d => `${d.message_id} ${d.bot_id} ${d.turn}`), changes: over(old?.changes, work.changes, id), drafts: over(old?.drafts, work.drafts, id), uses: over(old?.uses, work.uses, u => u.run_id), proposals: over(old?.proposals, work.proposals ?? [], id), offers: over(old?.offers, work.offers ?? [], id)};
 }
 
 function withChat(old: Chat | undefined, news: ChatNews, hidden: number): Chat {
@@ -138,8 +138,8 @@ export function addOlder(key: string, before: number, older: Older) {
       for (const p of newer) merged.set(p.pos, p);
       parts[runId] = [...merged.values()].sort((a, b) => a.pos - b.pos);
     }
-    const runs = {...work.runs, ...chat.runs}, dues = {...work.dues, ...chat.dues}, changes = {...work.changes, ...chat.changes}, drafts = {...work.drafts, ...chat.drafts}, uses = {...work.uses, ...chat.uses}, proposals = {...work.proposals, ...chat.proposals};
-    return {chats: {...s.chats, [key]: {...chat, messages: [...older.messages, ...chat.messages], begins: !older.more, parts, runs, dues, changes, drafts, uses, proposals}}};
+    const runs = {...work.runs, ...chat.runs}, dues = {...work.dues, ...chat.dues}, changes = {...work.changes, ...chat.changes}, drafts = {...work.drafts, ...chat.drafts}, uses = {...work.uses, ...chat.uses}, proposals = {...work.proposals, ...chat.proposals}, offers = {...work.offers, ...chat.offers};
+    return {chats: {...s.chats, [key]: {...chat, messages: [...older.messages, ...chat.messages], begins: !older.more, parts, runs, dues, changes, drafts, uses, proposals, offers}}};
   });
 }
 

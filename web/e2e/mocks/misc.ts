@@ -14,6 +14,7 @@ export function handleMisc({route, path, method}: MockRequest): Promise<void> | 
   if (path.match(/^\/apis\/[^/]+\/balance$/) && method === 'POST') {
     return json(route, {});
   }
+  if (/^\/proposals\/[^/]+\/(accept|ignore)$/.test(path)) return json(route, {chat_id: null});
   if (path.startsWith('/usage')) {
     return json(route, {
       rows: [

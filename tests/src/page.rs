@@ -31,6 +31,7 @@ pub struct Chat {
     pub changes: Rows,
     pub drafts: Rows,
     pub proposals: Rows,
+    pub offers: Rows,
     /// How many memories there are, and how many each run was given.
     pub memory: Value,
     pub uses: Rows,
@@ -157,6 +158,7 @@ impl State {
                 put(&mut chat.changes, &news["changes"], id);
                 put(&mut chat.drafts, &news["drafts"], id);
                 put(&mut chat.proposals, &news["proposals"], id);
+                put(&mut chat.offers, &news["offers"], id);
                 if !news["memory"].is_null() {
                     chat.memory = news["memory"].clone();
                 }

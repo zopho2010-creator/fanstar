@@ -1,4 +1,4 @@
-import {useMemo, useState} from 'react';
+import {useMemo, useState, type ReactNode} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {api, randomId} from '@/api';
 import {useLoad} from '@/lib/load';
@@ -8,6 +8,7 @@ import {useStore, type Chat} from '@/sync/store';
 import {BotFace, Face} from '@/ui/Face';
 import {Btn, Card, Chosen, Empty, Label, Row, Seg, Toggle} from '@/ui/parts';
 import {attempt, notify, openPopup, Popup, useBusy, useClose} from '@/ui/popups';
+import {Proposed} from './Proposed';
 
 interface Preview { text: string; messages: number; files: number }
 
@@ -124,7 +125,7 @@ function HandoverBox({chat, fromBot, toBot, note: initialNote = '', proposalId, 
 }
 
 /** A Bot's suggestion below its reply: hand over directly, edit first, or ignore. */
-export function HandoverProposal({chat, proposal}: {chat: Chat; proposal: Proposal}) {
+export function HandoverProposal({chat, proposal, head}: {chat: Chat; proposal: Proposal; head?: ReactNode}) {
   const s = useStore(), go = useNavigate(), [busy, start] = useBusy();
   const toBot = chat.bots[proposal.to_bot] ?? findBot(s, proposal.to_bot, chat);
   const toName = toBot ? nameOf(s, proposal.to_bot, chat) : '其他 Bot';
@@ -161,21 +162,9 @@ export function HandoverProposal({chat, proposal}: {chat: Chat; proposal: Propos
   const ignore = () => void start(async () => { await attempt(api('POST', `/proposals/${proposal.id}/ignore`)); });
 
   return (
-    <div className="ask">
-      <div className="flex items-center gap-2.5 px-1">
-        {toBot ? <BotFace shape={toBot.shape} color={toBot.color} size={32} still /> : null}
-        <div className="min-w-0 flex-1">
-          <b>提议转交给{toName}</b>
-          {!here ? <p className="mt-0.5">将在与{toName}的私聊中新建话题</p> : null}
-        </div>
-      </div>
+    <Proposed head={head} lead={toBot ? <BotFace shape={toBot.shape} color={toBot.color} size={36} still /> : null} title={`提议转交给${toName}`} sub={here ? undefined : `将在与${toName}的私聊中新建话题`} yes="转交" ready={Boolean(toBot)} busy={busy} accept={accept} edit={edit} ignore={ignore}>
       {proposal.note ? <p className="mt-2 whitespace-pre-wrap">{proposal.note}</p> : null}
-      <div className="mt-3.5 flex flex-wrap gap-2">
-        <Btn kind="main" size="sm" disabled={busy || !toBot} onClick={accept}>转交</Btn>
-        <Btn size="sm" disabled={busy} onClick={edit}>编辑后转交</Btn>
-        <Btn kind="text" size="sm" disabled={busy} onClick={ignore}>忽略</Btn>
-      </div>
-    </div>
+    </Proposed>
   );
 }
 

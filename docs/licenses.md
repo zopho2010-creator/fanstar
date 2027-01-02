@@ -4,7 +4,7 @@
 
 | 部分 | 许可证 | 要注意的 |
 |---|---|---|
-| Rust 依赖 | MIT、Apache-2.0、ISC、BSD、Zlib、Unicode-3.0 等；有多种可选时取 MIT 或 Apache-2.0。直接用到的都在这些里：`ring` 是 Apache-2.0 和 ISC，`rustls` 是 Apache-2.0、ISC 或 MIT，`sysinfo`、`junction`、`h2`、`hyper`（含 `hyper-util`、`http-body-util`）、`zip` 是 MIT，`image`（缩小图片）是 MIT 或 Apache-2.0 | 发布时附上版权声明 |
+| Rust 依赖 | MIT、Apache-2.0、ISC、BSD、Zlib、Unicode-3.0 等；有多种可选时取 MIT 或 Apache-2.0。直接用到的都在这些里：`ring` 是 Apache-2.0 和 ISC，`rustls` 是 Apache-2.0、ISC 或 MIT，`sysinfo`、`junction`、`h2`、`hyper`（含 `hyper-util`、`http-body-util`）、`zip` 是 MIT，`image`（缩小图片）是 MIT 或 Apache-2.0，读文档用的 `calamine`（Excel）、`quick-xml`（Word、PowerPoint）、`pdf-extract`（PDF）是 MIT，`encoding_rs` 是 Apache-2.0 或 MIT，再加 BSD-3-Clause | 发布时附上版权声明 |
 | Rust 依赖里的 `cssparser`、`cssparser-macros`、`dtoa-short`、`selectors`、`option-ext` | MPL-2.0 | 没有改过。发布时写明来源；要是改了它们的文件，改动要公开 |
 | 网页依赖，大部分（图标 lucide 是 ISC，拖动排序 `@dnd-kit` 是 MIT） | MIT、ISC、BSD、Apache-2.0、Unlicense、BlueOak-1.0.0 | 同上 |
 | streamdown 和它的插件 | Apache-2.0 | |

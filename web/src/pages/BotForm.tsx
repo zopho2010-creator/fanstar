@@ -53,7 +53,7 @@ export function useRunText(setup: Pick<Setup, 'machine_id' | 'harness' | 'api_id
   return [machine?.name, machine?.harnesses.find(h => h.id === setup.harness)?.name].filter(Boolean).join('，') || '未设置';
 }
 /** `change` says what is different; choosing another place or program resets what belonged to the old one. */
-export function SetupRows({setup, change, creating}: {setup: Setup; change: (what: Partial<Setup>) => void; creating?: boolean}) {
+export function SetupRows({setup, change, creating, tuning}: {setup: Setup; change: (what: Partial<Setup>) => void; creating?: boolean; /** Only what can be changed where it runs now. */ tuning?: boolean}) {
   const apis = useApis(), shared = useStore(s => s.shared), machines = useStore(s => s.machines), places = useBotPlaces(), chosen = apis.find(a => a.id === setup.api_id), machine: Runs | undefined = machines[setup.machine_id ?? ''] ?? shared[setup.machine_id ?? ''], own = machine?.harnesses.find(h => h.id === setup.harness);
   const lost = lent(machine) && machine.revoked;
   // With an API its models take the place of those the program has.
@@ -74,16 +74,18 @@ export function SetupRows({setup, change, creating}: {setup: Setup; change: (wha
   const size = useStore(s => sizeOf(s, computer ? setup.harness : setup.api_id && 'api', model, setup.api_id));
   if (lost) return <Card>{where}</Card>;
   const usable = lent(machine) ? [] : apis.filter(a => a.mine && own?.apis?.includes(a.protocol));
+  const account = accounts.length > 1 ? <Row s chev t="账户" sub={chosenAccount && chosenAccount.state !== 'ready' ? <span className="warn">{accountStateText(chosenAccount.state)}</span> : undefined} right={chosenAccount ? accountName(chosenAccount) : '电脑默认登录'} onClick={pickAccount} /> : null;
   const place = (
     <>
       {where}
       {computer ? <Row s chev t="程序" sub={harness ? <span className="warn">{harness.hidden ? '已隐藏' : stateText(harness)}</span> : undefined} right={harness?.name ?? (setup.harness && !visible.length ? '连接电脑后显示' : '选择程序')} onClick={pickHarness} /> : null}
-      {accounts.length > 1 ? <Row s chev t="账户" sub={chosenAccount && chosenAccount.state !== 'ready' ? <span className="warn">{accountStateText(chosenAccount.state)}</span> : undefined} right={chosenAccount ? accountName(chosenAccount) : '电脑默认登录'} onClick={pickAccount} /> : null}
+      {account}
       {!computer ? <Row s chev t="模型 API" right={chosen?.name ?? '选择模型'} onClick={() => pickApi(apis)} /> : usable.length || setup.api_id ? <Row s chev t="模型 API" right={chosen?.name ?? '不使用'} onClick={() => pickApi(usable, true)} /> : null}
     </>
   );
   const directory = !computer || lent(machine) ? null : <Row s chev t="目录" right={setup.directory ? fileName(setup.directory) : '独立文件夹'} onClick={() => pickDirectory({machine: setup.machine_id ?? '', value: setup.directory, none: '不指定，使用独立文件夹', done: directory => change({directory})})} />;
   const models = <Row s chev t="模型" right={modelName(harness, computer ? model : setup.model, computer ? effort : null)} onClick={() => openPopup(<BotModel harness={harness} setup={setup} change={change} />)} />;
+  if (tuning) return <Card>{account}{models}</Card>;
   const permission = computer ? <Row s chev t="操作权限" right={PERMISSIONS[setup.permission][0]} onClick={() => openPopup(<PermissionBox harness={harness} setup={setup} change={change} />)} /> : null;
   const note = lent(machine) ? <LentNote at={machine} /> : null;
   if (creating) return <><Card>{place}{models}{directory}{permission}</Card>{note}</>;

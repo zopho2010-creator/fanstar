@@ -4,59 +4,12 @@ import {expect, test, type Locator, type Page, type TestInfo} from '@playwright/
 import {encodeQR} from 'qr';
 import type {} from '../src/lib/client';
 import type {News} from '../src/protocol';
+import {checkPage, setup, SHOTS_DIR} from './check';
 import {installMocks} from './mock';
 import {DIRECT_BOB_CHAT, DIRECT_BOT_CHAT, GROUP_CHAT, FIRST_TOPIC, TOPIC_PREFS, TOPICS} from './mocks/chats';
 import {MIN, NOW} from './mocks/helpers';
 import {USER_NEWS} from './mocks/user';
 
-const SHOTS_DIR = path.resolve(import.meta.dirname, 'shots');
-fs.mkdirSync(SHOTS_DIR, {recursive: true});
-
-interface Guards {
-  consoleErrors: string[];
-  pageErrors: string[];
-  unmocked: string[];
-}
-
-async function setup(page: Page, info: TestInfo, more?: News[]): Promise<Guards> {
-  const theme = info.project.name.includes('dark') ? 'dark' : 'light';
-  const unmocked = await installMocks(page, theme, more);
-  const consoleErrors: string[] = [];
-  const pageErrors: string[] = [];
-
-  page.on('console', msg => {
-    // Safari does not know this part of the viewport line and says so; it is for Android.
-    if (msg.type() === 'error' && !msg.text().includes('interactive-widget')) consoleErrors.push(msg.text());
-  });
-  page.on('response', res => {
-    if (res.status() >= 400) consoleErrors.push(`HTTP ${res.status()} ${new URL(res.url()).pathname}`);
-  });
-  page.on('pageerror', err => pageErrors.push(err.message));
-
-  return {consoleErrors, pageErrors, unmocked};
-}
-
-async function checkPage(page: Page, info: TestInfo, slug: string, guards: Guards) {
-  await page.waitForLoadState('networkidle').catch(() => {});
-  const theme = info.project.name.includes('dark') ? 'dark' : 'light';
-  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-
-  const overflow = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    innerWidth: window.innerWidth,
-  }));
-  expect(
-    overflow.scrollWidth,
-    `horizontal overflow on ${slug}: scrollWidth=${overflow.scrollWidth}, innerWidth=${overflow.innerWidth}`,
-  ).toBeLessThanOrEqual(overflow.innerWidth + 1);
-
-  expect(guards.pageErrors, `pageerror on ${slug}`).toEqual([]);
-  expect(guards.consoleErrors, `console.error on ${slug}`).toEqual([]);
-  expect(guards.unmocked, `unmocked /api calls on ${slug}`).toEqual([]);
-
-  const shotPath = path.join(SHOTS_DIR, `${info.project.name}-${slug}.png`);
-  await page.screenshot({path: shotPath, fullPage: false});
-}
 
 test('1. chat: list, search popup, stickers & voice triggers', async ({page}, info) => {
   const guards = await setup(page, info);
@@ -1518,6 +1471,13 @@ test('topics: listed below their Bot, opened, folded, begun and deleted', async 
   await expect(page.getByRole('button', {name: '修复登录超时的资料'})).toContainText('星河，');
   await expect(page.getByText('从“星河”的聊天分出，带上了之前的内容')).toBeVisible();
   await checkPage(page, info, 'topics-chat', guards);
+  // A topic the Bot opened is one tap away.
+  const begun = page.locator('.ev').filter({hasText: '已新建话题“整理接口文档”'});
+  await begun.getByRole('button', {name: '打开', exact: true}).click();
+  await expect(page).toHaveURL(/\/chat\/c0_2$/);
+  await expect(page.getByText('文档整理好了').last()).toBeVisible();
+  await page.goBack();
+  await expect(begun).toBeVisible();
   // What is left and how full it is, at the top.
   await page.getByRole('button', {name: '额度和上下文'}).click();
   await expect(page.locator('.menu')).toContainText('每日剩余 0%');
